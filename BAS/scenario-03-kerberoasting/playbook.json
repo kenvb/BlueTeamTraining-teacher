@@ -1,0 +1,18 @@
+{
+    "type": "local",
+    "playbooks": [
+        {
+            "name": "Kerberoast all accounts that have an SPN",
+            "description": "Requests Kerberos service tickets (TGS) for every account with a Service Principal Name, as an attacker would to crack service-account passwords offline.",
+            "enabled": true,
+            "playbook_sleep": 2,
+            "tasks": [
+                {
+                    "technique_id": "T1558.003",
+                    "variation": 1,
+                    "task_sleep": 3
+                }
+            ]
+        }
+    ]
+}

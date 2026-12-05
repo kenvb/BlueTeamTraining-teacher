@@ -1,0 +1,118 @@
+# BAS — Breach & Attack Simulation (teacher side)
+
+This folder holds everything **you** (the instructor) need to generate the
+telemetry for each exercise. Students never see this folder until you choose to
+share it — every scenario folder contains the **answer key**.
+
+The simulations are produced with [PurpleSharp](https://www.purplesharp.com/).
+PurpleSharp does **not** perform real attacks: it generates authentic Windows
+event logs and process telemetry by running benign actions that *look like*
+attacker behaviour. Nothing here exploits a vulnerability, moves real data, or
+leaves a real backdoor. The only lasting artifacts are the ones each scenario's
+cleanup section tells you to remove (a test account, a service, a task).
+
+---
+
+## Lab reference
+
+| Role            | Hostname (edit to match yours) | OS                     | Notes                                   |
+|-----------------|--------------------------------|------------------------|-----------------------------------------|
+| Domain controller | `DC01.lab.local`             | Windows Server 2025    | Sysmon, audit logging, Splunk forwarder |
+| Client          | `WS01.lab.local`               | Windows 11 Pro         | Domain-joined, Splunk forwarder         |
+| Domain          | `lab.local`                    | —                      | —                                       |
+
+> Every scenario below is written against these two names. If your hosts are
+> named differently, do a find-and-replace in the command you copy.
+
+`users.csv` is the account list seeded into AD. Several accounts deliberately
+share weak passwords (e.g. `Autumn2026!`, `Password1!!!`, `Welcome2026!`) — the
+password-spray scenario relies on this.
+
+---
+
+## Installing / running PurpleSharp
+
+1. Download the released `PurpleSharp.exe` from the
+   [GitHub releases](https://github.com/mvelazc0/PurpleSharp/releases) onto the
+   host you want to run it from.
+2. Requires **.NET Framework 4.5** (present by default on Server 2025 / Win 11).
+3. **Windows Defender / your EDR will likely flag or quarantine it** — it is a
+   known offensive-simulation tool. On an isolated lab host, add a path
+   exclusion for the folder you run it from, or temporarily disable real-time
+   protection. (Doing this on a lab box is fine; never do it on a production
+   machine.)
+4. Run from an **elevated** PowerShell/cmd for any scenario marked *admin
+   required* (local account creation, services, LSASS, log clearing).
+
+### Two ways to invoke it
+
+- **Ad-hoc technique:** `PurpleSharp.exe /t T1558.003 /var 1`
+- **Playbook (what we use here):** `PurpleSharp.exe /pb playbook.json`
+
+Each scenario ships a `*.json` playbook so runs are repeatable. Results are
+written next to the playbook as `<name>_results.json`, and PurpleSharp prints a
+timestamped log as it goes — note the timestamps, they bracket the window the
+students should search.
+
+### Flags you'll actually use
+
+| Flag          | Meaning                                                        |
+|---------------|----------------------------------------------------------------|
+| `/pb <file>`  | run a JSON playbook                                            |
+| `/t <ids>`    | run technique id(s), comma-separated                           |
+| `/var <n>`    | technique variation (default 1)                                |
+| `/rhost <h>`  | remote target host (triggers remote execution over WMI)        |
+| `/ruser <u>`  | remote username                                                |
+| `/d <domain>` | domain                                                         |
+| `/rpwd <pwd>` | remote password (omit to be prompted, masked)                  |
+| `/noopsec`    | disable PPID-spoofing opsec mode (louder, simpler telemetry)   |
+| `/nocleanup`  | leave artifacts in place                                       |
+| `/v`          | verbose                                                        |
+
+> Flag names verified against PurpleSharp source (master). The official docs
+> site was partly unreachable when this was written, so if a released build
+> rejects a flag, run `PurpleSharp.exe` with no args to see its banner/usage.
+
+---
+
+## Splunk notes
+
+Your logs arrive via the **Splunk Add-on for Microsoft Windows**. Typical
+sourcetypes (confirm against your own environment — this drives every search in
+the answer keys):
+
+- Security log: `WinEventLog:Security` (or `XmlWinEventLog:Security`)
+- Sysmon: `WinEventLog:Microsoft-Windows-Sysmon/Operational`
+  (or `XmlWinEventLog:...`)
+- System log: `WinEventLog:System`
+
+The answer-key searches below assume everything lands in `index=wineventlog`.
+**Adjust the index/sourcetype to match your setup before relying on them.** Run
+each scenario once yourself and confirm the searches return the events — field
+names (`EventCode` vs `EventID`, `Account_Name` vs `TargetUserName`) differ
+between the classic and XML sourcetypes.
+
+---
+
+## Scenario index
+
+| # | Folder | Theme | Run from | Admin? | Difficulty |
+|---|--------|-------|----------|--------|------------|
+| 1 | `scenario-01-password-spray` | Many failed logons, then a hit | WS01 | no | ★ |
+| 2 | `scenario-02-recon`          | Hands-on-keyboard enumeration  | WS01 | no | ★★ |
+| 3 | `scenario-03-kerberoasting`  | Service-ticket harvesting      | WS01 | no | ★★ |
+| 4 | `scenario-04-persistence`    | Account + service + task       | WS01 | **yes** | ★★★ |
+| 5 | `scenario-05-lateral-movement` | Pivot to the DC + cred access | WS01 → DC01 | **yes** | ★★★★ |
+
+Suggested order is 1 → 5; each leans on skills from the one before. Run them on
+separate days (or space them out with idle time) so the student searches don't
+overlap in time. Note the **date/time window** of each run — the student briefs
+tell analysts "around when" an alert fired, and you fill in the real timestamp.
+
+### Resetting between cohorts
+
+Scenarios 1–3 leave no persistent artifacts (only logs). Scenarios 4–5 create a
+local account / service / scheduled task — PurpleSharp cleans these up by
+default, but verify with the cleanup checklist in each folder. Splunk data
+ages out on its own; if you want a clean slate, run each scenario in a fresh
+time window and tell students which window to search.

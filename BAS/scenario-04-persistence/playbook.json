@@ -1,0 +1,38 @@
+{
+    "type": "local",
+    "playbooks": [
+        {
+            "name": "Establish persistence - new account, service, scheduled task, run key",
+            "description": "An attacker who gained admin on the client sets up several footholds to survive a reboot: a new local account, a malicious service, a scheduled task, and a registry Run key.",
+            "enabled": true,
+            "playbook_sleep": 4,
+            "tasks": [
+                {
+                    "technique_id": "T1136.001",
+                    "variation": 1,
+                    "user": "svc_helpdesk",
+                    "password": "W1nter-Lab-2026!",
+                    "task_sleep": 4
+                },
+                {
+                    "technique_id": "T1543.003",
+                    "variation": 1,
+                    "serviceName": "WindowsUpdateHelper",
+                    "serviceDisplayname": "Windows Update Helper",
+                    "task_sleep": 4
+                },
+                {
+                    "technique_id": "T1053.005",
+                    "variation": 1,
+                    "taskName": "SystemHealthCheck",
+                    "task_sleep": 4
+                },
+                {
+                    "technique_id": "T1547.001",
+                    "variation": 1,
+                    "task_sleep": 4
+                }
+            ]
+        }
+    ]
+}

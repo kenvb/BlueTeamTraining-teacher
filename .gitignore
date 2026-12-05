@@ -1,0 +1,8 @@
+# KDE file manager leftovers
+.directory
+
+# PurpleSharp binary and run artifacts (do not commit)
+PurpleSharp.exe
+*_results.json
+0001.dat
+PurpleSharp_Navigator.json

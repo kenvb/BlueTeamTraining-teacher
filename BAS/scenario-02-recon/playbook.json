@@ -1,0 +1,23 @@
+{
+    "type": "local",
+    "playbooks": [
+        {
+            "name": "Hands-on-keyboard discovery after initial access",
+            "description": "A sequence of built-in discovery commands an attacker runs to map the host, the domain, users, groups and network services right after gaining a foothold.",
+            "enabled": true,
+            "playbook_sleep": 3,
+            "tasks": [
+                { "technique_id": "T1082", "variation": 1, "task_sleep": 4 },
+                { "technique_id": "T1033", "variation": 1, "task_sleep": 4 },
+                { "technique_id": "T1016", "variation": 1, "task_sleep": 4 },
+                { "technique_id": "T1087.001", "variation": 1, "task_sleep": 4 },
+                { "technique_id": "T1087.002", "variation": 1, "task_sleep": 4 },
+                { "technique_id": "T1069.002", "variation": 1,
+                  "groups": ["Domain Admins", "Enterprise Admins"], "task_sleep": 4 },
+                { "technique_id": "T1018", "variation": 1, "task_sleep": 4 },
+                { "technique_id": "T1046", "variation": 1,
+                  "ports": [135, 139, 445, 3389, 1433], "task_sleep": 4 }
+            ]
+        }
+    ]
+}

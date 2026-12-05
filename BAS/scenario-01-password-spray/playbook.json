@@ -1,0 +1,32 @@
+{
+    "type": "local",
+    "playbooks": [
+        {
+            "name": "Password spray - single password against multiple finance/sales users",
+            "description": "Sprays one common password across a list of domain users. Some accounts share this password and will authenticate successfully.",
+            "enabled": true,
+            "playbook_sleep": 2,
+            "tasks": [
+                {
+                    "technique_id": "T1110.003",
+                    "variation": 1,
+                    "protocol": "Kerberos",
+                    "spray_password": "Autumn2026!",
+                    "user_targets": [
+                        "lpauwels",
+                        "wvandamme",
+                        "sdecock",
+                        "epeeters",
+                        "jclaes",
+                        "smaes",
+                        "tmichiels",
+                        "fdesmedt",
+                        "mhermans",
+                        "vdeboeck"
+                    ],
+                    "task_sleep": 3
+                }
+            ]
+        }
+    ]
+}
