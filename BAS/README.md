@@ -77,20 +77,35 @@ students should search.
 
 ## Splunk notes
 
-Your logs arrive via the **Splunk Add-on for Microsoft Windows**. Typical
-sourcetypes (confirm against your own environment — this drives every search in
-the answer keys):
+Your logs arrive via the **Splunk Add-on for Microsoft Windows**. In this lab
+the add-on indexes every Windows channel under a single `sourcetype=WinEventLog`
+and keeps the channel name in the **`source`** field. So the base selector the
+answer keys use is:
 
-- Security log: `WinEventLog:Security` (or `XmlWinEventLog:Security`)
-- Sysmon: `WinEventLog:Microsoft-Windows-Sysmon/Operational`
-  (or `XmlWinEventLog:...`)
-- System log: `WinEventLog:System`
+```spl
+index=* source="WinEventLog:Security" sourcetype=WinEventLog
+```
 
-The answer-key searches below assume everything lands in `index=wineventlog`.
-**Adjust the index/sourcetype to match your setup before relying on them.** Run
-each scenario once yourself and confirm the searches return the events — field
-names (`EventCode` vs `EventID`, `Account_Name` vs `TargetUserName`) differ
-between the classic and XML sourcetypes.
+and per channel:
+
+| Channel        | `source` value                                  |
+|----------------|-------------------------------------------------|
+| Security log   | `WinEventLog:Security`                           |
+| System log     | `WinEventLog:System`                             |
+| Sysmon         | `WinEventLog:Microsoft-Windows-Sysmon/Operational` |
+
+> `index=*` is used so the searches work regardless of which index the data
+> lands in; narrow it to your real index name for speed once you know it.
+>
+> If your forwarder uses the **XML** sourcetypes instead (`XmlWinEventLog`), the
+> channel lives in `sourcetype` (e.g. `sourcetype="XmlWinEventLog:Security"`) and
+> field names differ (`EventID` not `EventCode`, and the account/IP fields are
+> named differently). The **Sysmon** `source`/`sourcetype` in particular varies
+> between the Windows TA and the dedicated Sysmon TA — confirm it against one
+> real event before trusting the Sysmon searches.
+
+**Run each scenario once yourself and confirm the searches return the events
+before relying on them.**
 
 ---
 

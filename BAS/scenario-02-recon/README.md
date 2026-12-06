@@ -61,7 +61,7 @@ enabled object-access auditing — the Sysmon process story is the primary signa
 
 Burst of discovery binaries from one host/user:
 ```spl
-index=wineventlog sourcetype="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
+index=* source="WinEventLog:Microsoft-Windows-Sysmon/Operational" sourcetype=WinEventLog EventCode=1
   (Image="*\\whoami.exe" OR Image="*\\net.exe" OR Image="*\\net1.exe"
    OR Image="*\\nltest.exe" OR Image="*\\systeminfo.exe" OR Image="*\\ipconfig.exe"
    OR Image="*\\hostname.exe" OR Image="*\\arp.exe" OR Image="*\\route.exe")
@@ -72,14 +72,14 @@ index=wineventlog sourcetype="WinEventLog:Microsoft-Windows-Sysmon/Operational" 
 
 Sensitive group enumeration specifically:
 ```spl
-index=wineventlog sourcetype="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
+index=* source="WinEventLog:Microsoft-Windows-Sysmon/Operational" sourcetype=WinEventLog EventCode=1
   CommandLine="*Domain Admins*" OR CommandLine="*Enterprise Admins*"
 | table _time, Computer, User, ParentImage, CommandLine
 ```
 
 Outbound scan to multiple ports from one process:
 ```spl
-index=wineventlog sourcetype="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=3
+index=* source="WinEventLog:Microsoft-Windows-Sysmon/Operational" sourcetype=WinEventLog EventCode=3
 | stats dc(DestinationPort) as ports values(DestinationPort) as port_list by Computer, Image, DestinationIp
 | where ports > 3
 ```

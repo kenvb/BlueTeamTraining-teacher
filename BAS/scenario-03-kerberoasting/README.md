@@ -78,7 +78,7 @@ point of the lesson. The only client-side artifact is the Sysmon **Event 1** for
 
 Many service tickets from one user in a short window:
 ```spl
-index=wineventlog sourcetype="WinEventLog:Security" EventCode=4769
+index=* source="WinEventLog:Security" sourcetype=WinEventLog EventCode=4769
 | stats count dc(ServiceName) as distinct_spns values(ServiceName) as spns
     by Account_Name, Client_Address
 | where distinct_spns > 3
@@ -86,7 +86,7 @@ index=wineventlog sourcetype="WinEventLog:Security" EventCode=4769
 
 RC4 tickets specifically (the strong signal):
 ```spl
-index=wineventlog sourcetype="WinEventLog:Security" EventCode=4769 Ticket_Encryption_Type="0x17"
+index=* source="WinEventLog:Security" sourcetype=WinEventLog EventCode=4769 Ticket_Encryption_Type="0x17"
 | table _time, Account_Name, Service_Name, Client_Address, Ticket_Encryption_Type
 ```
 

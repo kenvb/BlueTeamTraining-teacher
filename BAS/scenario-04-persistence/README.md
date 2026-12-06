@@ -70,33 +70,33 @@ parent / origin, under an **elevated** token.
 
 New account creation:
 ```spl
-index=wineventlog sourcetype="WinEventLog:Security" EventCode=4720
+index=* source="WinEventLog:Security" sourcetype=WinEventLog EventCode=4720
 | table _time, Computer, TargetUserName, SubjectUserName
 ```
 
 New service install:
 ```spl
-index=wineventlog (EventCode=7045 OR EventCode=4697)
+index=* (source="WinEventLog:System" OR source="WinEventLog:Security") sourcetype=WinEventLog (EventCode=7045 OR EventCode=4697)
 | table _time, Computer, Service_Name, Service_File_Name, Service_Start_Type
 ```
 
 New scheduled task:
 ```spl
-index=wineventlog sourcetype="WinEventLog:Security" EventCode=4698
+index=* source="WinEventLog:Security" sourcetype=WinEventLog EventCode=4698
 | table _time, Computer, TaskName, SubjectUserName
 ```
 
 Run-key persistence via Sysmon:
 ```spl
-index=wineventlog sourcetype="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=13
+index=* source="WinEventLog:Microsoft-Windows-Sysmon/Operational" sourcetype=WinEventLog EventCode=13
   TargetObject="*\\CurrentVersion\\Run*"
 | table _time, Computer, User, TargetObject, Details
 ```
 
 Tie it together — multiple persistence events on one host in one window:
 ```spl
-index=wineventlog (EventCode=4720 OR EventCode=7045 OR EventCode=4698
-  OR (sourcetype="*Sysmon*" EventCode=13 TargetObject="*\\CurrentVersion\\Run*"))
+index=* sourcetype=WinEventLog (EventCode=4720 OR EventCode=7045 OR EventCode=4698
+  OR (source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=13 TargetObject="*\\CurrentVersion\\Run*"))
 | stats values(EventCode) as events count by Computer
 | where count > 2
 ```

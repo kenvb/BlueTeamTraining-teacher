@@ -68,14 +68,14 @@ into many failures.
 
 Failed-auth burst by source and the spread of targets:
 ```spl
-index=wineventlog sourcetype="WinEventLog:Security" (EventCode=4771 OR EventCode=4625 OR EventCode=4776)
+index=* source="WinEventLog:Security" sourcetype=WinEventLog (EventCode=4771 OR EventCode=4625 OR EventCode=4776)
 | stats count dc(TargetUserName) as distinct_targets values(TargetUserName) as targets by Computer, IpAddress
 | where distinct_targets > 5
 ```
 
 Successful logons for the sprayed accounts right after the failures:
 ```spl
-index=wineventlog sourcetype="WinEventLog:Security" EventCode=4624
+index=* source="WinEventLog:Security" sourcetype=WinEventLog EventCode=4624
   TargetUserName IN ("lpauwels","wvandamme","sdecock")
 | table _time, TargetUserName, LogonType, IpAddress, WorkstationName
 ```

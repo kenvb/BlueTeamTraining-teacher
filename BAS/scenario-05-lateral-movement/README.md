@@ -107,28 +107,28 @@ of a successful handle to lsass.
 
 Network logon to the DC from the client:
 ```spl
-index=wineventlog sourcetype="WinEventLog:Security" EventCode=4624 LogonType=3
+index=* source="WinEventLog:Security" sourcetype=WinEventLog EventCode=4624 LogonType=3
   Computer="DC01*" TargetUserName="avermeulen"
 | table _time, Computer, TargetUserName, LogonType, IpAddress, WorkstationName
 ```
 
 WMI provider spawning a process on the DC:
 ```spl
-index=wineventlog sourcetype="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
+index=* source="WinEventLog:Microsoft-Windows-Sysmon/Operational" sourcetype=WinEventLog EventCode=1
   Computer="DC01*" ParentImage="*\\WmiPrvSE.exe"
 | table _time, Computer, ParentImage, Image, CommandLine, User
 ```
 
 LSASS access — the credential-dump smoking gun:
 ```spl
-index=wineventlog sourcetype="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=10
+index=* source="WinEventLog:Microsoft-Windows-Sysmon/Operational" sourcetype=WinEventLog EventCode=10
   Computer="DC01*" TargetImage="*\\lsass.exe"
 | table _time, Computer, SourceImage, GrantedAccess, CallTrace
 ```
 
 Suspicious binary dropped in Temp on the DC:
 ```spl
-index=wineventlog sourcetype="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=11
+index=* source="WinEventLog:Microsoft-Windows-Sysmon/Operational" sourcetype=WinEventLog EventCode=11
   Computer="DC01*" TargetFilename="*\\Windows\\Temp\\*.exe"
 | table _time, Computer, Image, TargetFilename
 ```
