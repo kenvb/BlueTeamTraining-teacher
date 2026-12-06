@@ -1,6 +1,6 @@
 # Scenario 03 — Kerberoasting · TEACHER / ANSWER KEY
 
-**Student brief:** [`assignment/03-ticket-harvest.md`](../../assignment/03-ticket-harvest.md)
+**Student brief:** [`Assignments/03-ticket-harvest-en.md`](../../Assignments/03-ticket-harvest-en.md)
 **ATT&CK:** T1558.003 — Steal or Forge Kerberos Tickets: Kerberoasting
 **Run from:** WS01 · **Admin:** not required · **Difficulty:** ★★
 

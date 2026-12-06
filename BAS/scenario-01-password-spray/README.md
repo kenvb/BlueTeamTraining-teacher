@@ -1,6 +1,6 @@
 # Scenario 01 — Password spray · TEACHER / ANSWER KEY
 
-**Student brief:** [`assignment/01-noisy-logins.md`](../../assignment/01-noisy-logins.md)
+**Student brief:** [`Assignments/01-noisy-logins-en.md`](../../Assignments/01-noisy-logins-en.md)
 **ATT&CK:** T1110.003 — Brute Force: Password Spraying
 **Run from:** WS01 (the client) · **Admin:** not required · **Difficulty:** ★
 

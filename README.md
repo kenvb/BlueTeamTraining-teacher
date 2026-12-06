@@ -15,17 +15,18 @@ them in Splunk.
 - **`BAS/`** — the teacher side. How to run each simulation, the PurpleSharp
   playbooks, and the **answer keys**. Also `users.csv`, the seeded AD accounts.
   Keep this private from students until you choose to share it.
-- **`assignment/`** — the student side. One self-contained markdown brief per
+- **`Assignments/`** — the student side. One self-contained markdown brief per
   scenario. Each describes a situation to investigate and does **not** reveal
-  which events or searches to look for.
+  which events or searches to look for. The **Dutch (Flemish)** version is the
+  standard (`NN-slug.md`); an English version sits beside it (`NN-slug-en.md`).
 
-| # | Student brief | Teacher material |
-|---|---------------|------------------|
-| 1 | [Noisy logins](assignment/01-noisy-logins.md) | [password spray](BAS/scenario-01-password-spray/) |
-| 2 | [Someone looking around](assignment/02-someone-looking-around.md) | [recon](BAS/scenario-02-recon/) |
-| 3 | [Ticket harvest](assignment/03-ticket-harvest.md) | [kerberoasting](BAS/scenario-03-kerberoasting/) |
-| 4 | [Staying power](assignment/04-staying-power.md) | [persistence](BAS/scenario-04-persistence/) |
-| 5 | [Reaching the crown jewels](assignment/05-reaching-the-crown-jewels.md) | [lateral movement](BAS/scenario-05-lateral-movement/) |
+| # | Opdracht (NL) | Brief (EN) | Teacher material |
+|---|---------------|------------|------------------|
+| 1 | [Druk verkeer bij het aanmelden](Assignments/01-noisy-logins.md) | [en](Assignments/01-noisy-logins-en.md) | [password spray](BAS/scenario-01-password-spray/) |
+| 2 | [Iemand kijkt rond](Assignments/02-someone-looking-around.md) | [en](Assignments/02-someone-looking-around-en.md) | [recon](BAS/scenario-02-recon/) |
+| 3 | [Ticketoogst](Assignments/03-ticket-harvest.md) | [en](Assignments/03-ticket-harvest-en.md) | [kerberoasting](BAS/scenario-03-kerberoasting/) |
+| 4 | [Blijven plakken](Assignments/04-staying-power.md) | [en](Assignments/04-staying-power-en.md) | [persistence](BAS/scenario-04-persistence/) |
+| 5 | [Naar het kroonjuweel](Assignments/05-reaching-the-crown-jewels.md) | [en](Assignments/05-reaching-the-crown-jewels-en.md) | [lateral movement](BAS/scenario-05-lateral-movement/) |
 
 Start with [`BAS/README.md`](BAS/README.md) for lab setup, PurpleSharp install
 notes, and Splunk guidance.

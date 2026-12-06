@@ -1,6 +1,6 @@
 # Scenario 05 — Lateral movement to the DC + credential access · TEACHER / ANSWER KEY
 
-**Student brief:** [`assignment/05-reaching-the-crown-jewels.md`](../../assignment/05-reaching-the-crown-jewels.md)
+**Student brief:** [`Assignments/05-reaching-the-crown-jewels-en.md`](../../Assignments/05-reaching-the-crown-jewels-en.md)
 **ATT&CK:** T1047 (WMI remote exec / lateral movement), T1003.001 (LSASS memory
 dump), plus a little discovery on the DC
 **Run from:** WS01, **targeting** DC01 · **Admin:** **required** (privileged

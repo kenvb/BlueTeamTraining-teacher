@@ -1,6 +1,6 @@
 # Scenario 04 — Persistence · TEACHER / ANSWER KEY
 
-**Student brief:** [`assignment/04-staying-power.md`](../../assignment/04-staying-power.md)
+**Student brief:** [`Assignments/04-staying-power-en.md`](../../Assignments/04-staying-power-en.md)
 **ATT&CK:** T1136.001 (local account), T1543.003 (service), T1053.005 (scheduled
 task), T1547.001 (Run key)
 **Run from:** WS01 · **Admin:** **required (elevated)** · **Difficulty:** ★★★
