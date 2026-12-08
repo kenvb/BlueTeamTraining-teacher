@@ -1,32 +1,49 @@
 {
-    "type": "local",
-    "playbooks": [
+  "type": "local",
+  "sleep": 0,
+  "playbooks": [
+    {
+      "name": "Password Spray - multi round",
+      "enabled": true,
+      "playbook_sleep": 60,
+      "tasks": [
         {
-            "name": "Password spray - single password against multiple finance/sales users",
-            "description": "Sprays one common password across a list of domain users. Some accounts share this password and will authenticate successfully.",
-            "enabled": true,
-            "playbook_sleep": 2,
-            "tasks": [
-                {
-                    "technique_id": "T1110.003",
-                    "variation": 1,
-                    "protocol": "Kerberos",
-                    "spray_password": "Autumn2026!",
-                    "user_targets": [
-                        "lpauwels",
-                        "wvandamme",
-                        "sdecock",
-                        "epeeters",
-                        "jclaes",
-                        "smaes",
-                        "tmichiels",
-                        "fdesmedt",
-                        "mhermans",
-                        "vdeboeck"
-                    ],
-                    "task_sleep": 3
-                }
-            ]
+          "technique_id": "T1110.003",
+          "variation": 1,
+          "protocol": "NTLM",
+          "spray_password": "WinterNacht2026!",
+          "task_sleep": 1,
+          "user_target_type": 2,
+          "user_target_total": 1000
+        },
+        {
+          "technique_id": "T1110.003",
+          "variation": 1,
+          "protocol": "NTLM",
+          "spray_password": "December2026!",
+          "task_sleep": 1,
+          "user_target_type": 2,
+          "user_target_total": 1000
+        },
+        {
+          "technique_id": "T1110.003",
+          "variation": 1,
+          "protocol": "NTLM",
+          "spray_password": "Welcome01!",
+          "task_sleep": 1,
+          "user_target_type": 2,
+          "user_target_total": 1000
+        },
+        {
+          "technique_id": "T1110.003",
+          "variation": 1,
+          "protocol": "NTLM",
+          "spray_password": "Autumn2026!",
+          "task_sleep": 1,
+          "user_target_type": 2,
+          "user_target_total": 1000
         }
-    ]
+      ]
+    }
+  ]
 }

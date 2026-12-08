@@ -8,13 +8,17 @@
 
 ## The story we're telling
 
-An attacker with a foothold on the client tries one common password
-(`Autumn2026!`) against a list of domain users — the classic "one password, many
-accounts" pattern that stays under per-account lockout thresholds. Three of the
-targeted accounts actually use that password, so the spray **succeeds** for
-them.
+An attacker with a foothold on the client runs a **low-and-slow password spray**:
+four separate waves, ~60 seconds apart, each trying **one** common seasonal
+password against **every** domain user (one guess per account per wave, so
+per-account lockout never trips). The passwords tried, in order:
 
-Successful hits (from `users.csv`):
+1. `WinterNacht2026!` — no hits
+2. `December2026!` — no hits
+3. `Welcome01!` — no hits
+4. `Autumn2026!` — **lands** on three accounts
+
+Only the fourth wave compromises anyone. Successful hits (from `users.csv`):
 
 | Account    | Dept  | Password    |
 |------------|-------|-------------|
@@ -22,24 +26,27 @@ Successful hits (from `users.csv`):
 | `wvandamme`| Sales | `Autumn2026!` |
 | `sdecock`  | Sales | `Autumn2026!` |
 
-The other seven targets fail.
+Everyone else fails every wave. The teaching point is the **shape**: one source,
+many accounts, repeated in bursts with a changing password — nothing like a user
+fumbling their own login.
 
 ---
 
 ## How to run it
 
-1. Copy `PurpleSharp.exe` and `playbook.json` to WS01 (e.g. `C:\Lab\`).
+1. Copy `PurpleSharp_x64.exe` and `playbook.json` to the client (e.g. `C:\Lab\`).
 2. In a normal (non-elevated) PowerShell:
    ```powershell
    cd C:\Lab
-   .\PurpleSharp.exe /pb playbook.json
+   .\PurpleSharp_x64.exe /pb playbook.json
    ```
 3. **Write down the start/end timestamps** PurpleSharp prints — that's the
    window students will search. Results land in `playbook_results.json`.
 
-> If Kerberos pre-auth behaves oddly in your lab, switch `"protocol"` to
-> `"NTLM"` in the playbook to generate classic 4625/4776 failures instead of
-> 4771. Re-run and confirm which events you actually get before assigning it.
+> The playbook uses `"protocol": "NTLM"`, so the DC-side signal is **4776**
+> (credential validation), not Kerberos 4771. It also targets *all* domain users
+> (`user_target_type: 2`, up to 1000), so each wave is roughly one attempt per
+> enabled account. Confirm the event count matches your directory size.
 
 ---
 
@@ -47,26 +54,22 @@ The other seven targets fail.
 
 > **The spray leaves a trail at two vantage points.** PurpleSharp's local spray
 > (`T1110.003`) calls the logon API on the client, but each attempt still
-> authenticates against the domain — so the failures show up **both on the DC**
-> (as Kerberos/NTLM auth failures) **and on the client** (as local logon
-> events). The **DC side is the cleaner detector** and is what a real spray
-> looks like, so lead with it.
+> validates against the domain — so the failures show up **both on the DC** (NTLM
+> credential validation) **and on the client** (as local logon events). The **DC
+> side is the cleaner detector**, so lead with it.
 
-The signature is **one source** trying **many different accounts** in a tight
-window — most failing (`Failure_Code 0x18` / `Error_Code 0xC000006A` = bad
-password), a few succeeding.
+The signature is **one source** trying **every account** in a short burst, four
+times over ~4 minutes, each wave with a different password — almost all failing
+(`Error_Code 0xC000006A` = bad password), three succeeding in the final wave.
 
 **On the DC (`DC01`) — the primary trail:**
-- **4771** — Kerberos pre-authentication failed. `Account_Name` is just the
-  **target** account (single-valued here, unlike the client events),
-  `Service_Name` = `krbtgt/lab.local`, `Client_Address` = the source client's IP
-  (shown IPv6-mapped, e.g. `::ffff:192.168.5.239`), `Failure_Code` = `0x18`
-  (bad password). One per failed account = the spray fan-out.
-- **4776** — NTLM credential validation failed, for attempts that went over
-  NTLM: `Logon_Account` = target, `Source_Workstation` = the client hostname
-  (`DESKTOP-NH97RGF`), `Error_Code` = `0xC000006A` (bad password).
-- **4768** — Kerberos TGT issued, for the three accounts that **succeed**
-  (`lpauwels`, `wvandamme`, `sdecock`).
+- **4776** — "The computer attempted to validate the credentials for an
+  account." For failures: `Error_Code` = `0xC000006A` (bad password). For the
+  three successes: **4776 with `Error_Code 0x0`** (Audit Success). Either way
+  `Logon_Account` = the target and `Source_Workstation` = the client hostname
+  (`DESKTOP-NH97RGF`) — the constant source across every account is the tell.
+- Because the spray is **NTLM**, you will **not** see Kerberos 4771/4768 here.
+- Four bursts of 4776 Failure events, ~60s apart = the four waves.
 
 **On the client — the corroborating trail:**
 - **4625** failed / **4624** successful logon, both **Logon Type 2
@@ -80,56 +83,56 @@ password), a few succeeding.
 
 **Spray fan-out on the DC (start here)** — one source, many target accounts:
 ```spl
-index=* source="WinEventLog:Security" sourcetype=WinEventLog EventCode=4771 Failure_Code=0x18
-| stats count dc(Account_Name) as distinct_targets values(Account_Name) as targets
-    by ComputerName, Client_Address
-| where distinct_targets > 5
-```
-
-**NTLM variant** (same idea, 4776):
-```spl
 index=* source="WinEventLog:Security" sourcetype=WinEventLog EventCode=4776 Error_Code=0xC000006A
 | stats count dc(Logon_Account) as distinct_targets values(Logon_Account) as targets
     by ComputerName, Source_Workstation
 | where distinct_targets > 5
 ```
 
+**See the waves** — the burst-pause-burst rhythm gives the spray away:
+```spl
+index=* source="WinEventLog:Security" sourcetype=WinEventLog EventCode=4776 Error_Code=0xC000006A
+| timechart span=30s count by Source_Workstation
+```
+
 **The successes** — the three accounts that were actually compromised:
 ```spl
-index=* source="WinEventLog:Security" sourcetype=WinEventLog EventCode=4624
-  Account_Name IN ("lpauwels","wvandamme","sdecock")
-| table _time, ComputerName, Account_Name, Logon_Type, Process_Name
+index=* source="WinEventLog:Security" sourcetype=WinEventLog EventCode=4776 Error_Code=0x0
+  Logon_Account IN ("lpauwels","wvandamme","sdecock")
+| table _time, ComputerName, Logon_Account, Source_Workstation
 ```
-> On the client this is Type 2 with `Account_Name` multivalued (Subject +
-> target). You can also confirm the successes on the DC via **4768** (TGT issued)
-> for those three accounts.
+> Cross-check on the client with **4624 Type 2** for those three accounts
+> (`Account_Name` is multivalued there: Subject + target).
 
 ### What a good student answer identifies
-- One source authenticating as **many** accounts in a tight window (spray, not a
-  single user mistyping), with the bad-password failure codes.
-- The **three** accounts that were actually compromised.
-- The source host/IP and the timeframe.
-- Why per-account lockout didn't trigger (one guess per account).
+- One source validating credentials for **many** accounts in short bursts
+  (spray, not a single user mistyping), with the `0xC000006A` bad-password code.
+- That it ran as **multiple waves** with a **different password each time** — the
+  attacker cycling common guesses.
+- The **three** accounts compromised, and that it was the **last wave**
+  (`Autumn2026!`) that worked.
+- The source host and the timeframe; why per-account lockout didn't trigger.
 
 ---
 
-## Optional — a remote variant
+## Optional — a remote variant (not currently used)
 
-The local spray already gives you the canonical DC-side detection (the 4771 /
-4776 fan-out above), so you don't need this for realism. But if you also want a
-**network logon** to land on a target host as Type 3 (4624/4625 Type 3 with a
-real source address, the shape of a spray aimed straight at a host rather than
-driven through the client's LSA), run the spray remotely so the attempt crosses
-the wire:
+Running the spray from a separate box with `/rhost` would hide the
+`PurpleSharp_x64.exe` process from the victim's logs (students couldn't just
+search for it). It needs WMI reachable (TCP 135 + dynamic RPC + 445) and
+local-admin creds on the target, and it proved fiddly to get working in this
+lab, so the scenario stays **local** for now:
 
 ```powershell
-.\PurpleSharp_x64.exe /rhost DC01.lab.local /d lab.local /ruser <admin> /t T1110.003
+.\PurpleSharp_x64.exe /rhost <target>.lab.local /d lab.local /ruser <admin> /t T1110.003
 ```
 
-If the 4771 events don't appear in your lab, enable **Audit Kerberos
-Authentication Service** (and **Audit Credential Validation** for 4776) in the
-DC's audit policy. Confirm what you actually get before building a brief around
-a specific event.
+If you revisit it, note that the obvious `Process_Name = PurpleSharp` tell is
+the main reason to bother — see the discussion for the trade-offs.
+
+> If 4776 doesn't appear in your lab, enable **Audit Credential Validation** in
+> the DC's audit policy. Confirm what you actually get before building a brief
+> around a specific event.
 
 ---
 
