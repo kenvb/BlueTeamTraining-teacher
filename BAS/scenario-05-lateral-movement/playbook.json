@@ -1,0 +1,30 @@
+{
+    "type": "remote",
+    "domain": "lab.local",
+    "username": "labadmin",
+    "sleep": 0,
+    "playbooks": [
+        {
+            "name": "Pivot to the domain controller and dump LSASS",
+            "remote_host": "dc01",
+            "scout_full_path": "C:\\Windows\\Temp\\Installer.exe",
+            "simulator_relative_path": "AppData\\Local\\Temp\\xy.exe",
+            "enabled": true,
+            "playbook_sleep": 3,
+            "tasks": [
+                {
+                    "technique_id": "T1047",
+                    "tactic": "Lateral Movement",
+                    "variation": 2,
+                    "task_sleep": 3
+                },
+                {
+                    "technique_id": "T1003.001",
+                    "tactic": "Credential Access",
+                    "variation": 1,
+                    "task_sleep": 3
+                }
+            ]
+        }
+    ]
+}
