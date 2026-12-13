@@ -1,6 +1,6 @@
-# Scenario 04 — Persistence · TEACHER / ANSWER KEY
+# Scenario 04 — Persistence · Answer key & setup
 
-**Student brief:** [`Assignments/04-staying-power-en.md`](../../Assignments/04-staying-power-en.md)
+**Assignment:** [`Assignments/04-staying-power-en.md`](../../Assignments/04-staying-power-en.md)
 **ATT&CK:** T1136.001 (local account), T1543.003 (service), T1053.005 (scheduled
 task), T1547.001 (Run key)
 **Run from:** WS01 · **Admin:** **required (elevated)** · **Difficulty:** ★★★
@@ -19,7 +19,7 @@ classic persistence mechanisms in quick succession:
 3. A **scheduled task** `SystemHealthCheck`.
 4. A **registry Run key** for autostart at logon.
 
-The teaching point: each of these is a well-known autostart/persistence location
+Why this matters: each of these is a well-known autostart/persistence location
 (ASEP). A SOC analyst should be able to spot "new account + new service + new
 task + new run key, all from one host in one window" and recognise it as someone
 digging in.
@@ -71,37 +71,40 @@ parent / origin, under an **elevated** token.
 New account creation:
 ```spl
 index=* source="WinEventLog:Security" sourcetype=WinEventLog EventCode=4720
-| table _time, Computer, TargetUserName, SubjectUserName
+| table _time, ComputerName, Account_Name, Account_Name
 ```
 
 New service install:
 ```spl
 index=* (source="WinEventLog:System" OR source="WinEventLog:Security") sourcetype=WinEventLog (EventCode=7045 OR EventCode=4697)
-| table _time, Computer, Service_Name, Service_File_Name, Service_Start_Type
+| table _time, ComputerName, Service_Name, Service_File_Name, Service_Start_Type
 ```
 
 New scheduled task:
 ```spl
 index=* source="WinEventLog:Security" sourcetype=WinEventLog EventCode=4698
-| table _time, Computer, TaskName, SubjectUserName
+| table _time, ComputerName, TaskName, Account_Name
 ```
 
 Run-key persistence via Sysmon:
 ```spl
-index=* source="WinEventLog:Microsoft-Windows-Sysmon/Operational" sourcetype=WinEventLog EventCode=13
+index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=13
   TargetObject="*\\CurrentVersion\\Run*"
-| table _time, Computer, User, TargetObject, Details
+| table _time, ComputerName, User, TargetObject, Details
 ```
 
 Tie it together — multiple persistence events on one host in one window:
 ```spl
 index=* sourcetype=WinEventLog (EventCode=4720 OR EventCode=7045 OR EventCode=4698
-  OR (source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=13 TargetObject="*\\CurrentVersion\\Run*"))
-| stats values(EventCode) as events count by Computer
+  OR (source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=13 TargetObject="*\\CurrentVersion\\Run*"))
+| stats values(EventCode) as events count by ComputerName
 | where count > 2
 ```
 
-### What a good student answer identifies
+### What you should have found
+
+Now that the exercise is over, compare these against your own notes. You should have identified:
+
 - **Multiple** persistence techniques planted together (not one isolated event).
 - The specific artifacts: account `svc_helpdesk`, service `WindowsUpdateHelper`,
   task `SystemHealthCheck`, and a Run-key entry.

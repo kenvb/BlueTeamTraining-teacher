@@ -1,6 +1,6 @@
-# Scenario 05 — Lateral movement to the DC + credential access · TEACHER / ANSWER KEY
+# Scenario 05 — Lateral movement to the DC + credential access · Answer key & setup
 
-**Student brief:** [`Assignments/05-reaching-the-crown-jewels-en.md`](../../Assignments/05-reaching-the-crown-jewels-en.md)
+**Assignment:** [`Assignments/05-reaching-the-crown-jewels-en.md`](../../Assignments/05-reaching-the-crown-jewels-en.md)
 **ATT&CK:** T1047 (WMI remote exec / lateral movement), T1003.001 (LSASS memory
 dump), plus a little discovery on the DC
 **Run from:** WS01, **targeting** DC01 · **Admin:** **required** (privileged
@@ -107,33 +107,36 @@ of a successful handle to lsass.
 
 Network logon to the DC from the client:
 ```spl
-index=* source="WinEventLog:Security" sourcetype=WinEventLog EventCode=4624 LogonType=3
-  Computer="DC01*" TargetUserName="avermeulen"
-| table _time, Computer, TargetUserName, LogonType, IpAddress, WorkstationName
+index=* source="WinEventLog:Security" sourcetype=WinEventLog EventCode=4624 Logon_Type=3
+  ComputerName="DC01*" Account_Name="avermeulen"
+| table _time, ComputerName, Account_Name, Logon_Type, Source_Network_Address, Workstation_Name
 ```
 
 WMI provider spawning a process on the DC:
 ```spl
-index=* source="WinEventLog:Microsoft-Windows-Sysmon/Operational" sourcetype=WinEventLog EventCode=1
-  Computer="DC01*" ParentImage="*\\WmiPrvSE.exe"
-| table _time, Computer, ParentImage, Image, CommandLine, User
+index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
+  ComputerName="DC01*" ParentImage="*\\WmiPrvSE.exe"
+| table _time, ComputerName, ParentImage, Image, CommandLine, User
 ```
 
 LSASS access — the credential-dump smoking gun:
 ```spl
-index=* source="WinEventLog:Microsoft-Windows-Sysmon/Operational" sourcetype=WinEventLog EventCode=10
-  Computer="DC01*" TargetImage="*\\lsass.exe"
-| table _time, Computer, SourceImage, GrantedAccess, CallTrace
+index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=10
+  ComputerName="DC01*" TargetImage="*\\lsass.exe"
+| table _time, ComputerName, SourceImage, GrantedAccess, CallTrace
 ```
 
 Suspicious binary dropped in Temp on the DC:
 ```spl
-index=* source="WinEventLog:Microsoft-Windows-Sysmon/Operational" sourcetype=WinEventLog EventCode=11
-  Computer="DC01*" TargetFilename="*\\Windows\\Temp\\*.exe"
-| table _time, Computer, Image, TargetFilename
+index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=11
+  ComputerName="DC01*" TargetFilename="*\\Windows\\Temp\\*.exe"
+| table _time, ComputerName, Image, TargetFilename
 ```
 
-### What a good student answer identifies
+### What you should have found
+
+Now that the exercise is over, compare these against your own notes. You should have identified:
+
 - Activity that **starts on WS01 and lands on DC01** — the pivot.
 - A **network logon (type 3)** to the DC using an admin account from the client.
 - Remote code execution via **WMI** (`WmiPrvSE.exe` parent) and a dropped binary

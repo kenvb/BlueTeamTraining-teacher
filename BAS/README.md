@@ -1,8 +1,9 @@
 # BAS — Breach & Attack Simulation (teacher side)
 
-This folder holds everything **you** (the instructor) need to generate the
-telemetry for each exercise. Students never see this folder until you choose to
-share it — every scenario folder contains the **answer key**.
+This folder holds everything needed to generate the telemetry for each exercise.
+It's written for the instructor, but it's also the **answer key**: hold it back
+while an exercise is running, then share it with students afterwards so they can
+check their work and see how the attack was set up behind the curtain.
 
 The simulations are produced with [PurpleSharp](https://www.purplesharp.com/).
 PurpleSharp does **not** perform real attacks: it generates authentic Windows
@@ -77,32 +78,41 @@ students should search.
 
 ## Splunk notes
 
-Your logs arrive via the **Splunk Add-on for Microsoft Windows**. In this lab
-the add-on indexes every Windows channel under a single `sourcetype=WinEventLog`
-and keeps the channel name in the **`source`** field. So the base selector the
-answer keys use is:
+Your logs arrive via the **Splunk Add-on for Microsoft Windows**. This lab mixes
+two input styles, so the `source` prefix differs by channel:
+
+- The **Windows Event Logs** (Security, System) are the classic `WinEventLog`
+  input, under `sourcetype=WinEventLog` with the channel in `source`.
+- **Sysmon** is forwarded as **XML** (`XmlWinEventLog`), with the channel in
+  `source` and no separate `sourcetype` clause needed.
+
+Base selectors the answer keys use:
 
 ```spl
 index=* source="WinEventLog:Security" sourcetype=WinEventLog
+index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"
 ```
 
-and per channel:
+per channel:
 
-| Channel        | `source` value                                  |
-|----------------|-------------------------------------------------|
-| Security log   | `WinEventLog:Security`                           |
-| System log     | `WinEventLog:System`                             |
-| Sysmon         | `WinEventLog:Microsoft-Windows-Sysmon/Operational` |
+| Channel        | selector                                                        |
+|----------------|-----------------------------------------------------------------|
+| Security log   | `source="WinEventLog:Security" sourcetype=WinEventLog`           |
+| System log     | `source="WinEventLog:System" sourcetype=WinEventLog`             |
+| Sysmon         | `source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"`   |
 
 > `index=*` is used so the searches work regardless of which index the data
 > lands in; narrow it to your real index name for speed once you know it.
 >
-> If your forwarder uses the **XML** sourcetypes instead (`XmlWinEventLog`), the
-> channel lives in `sourcetype` (e.g. `sourcetype="XmlWinEventLog:Security"`) and
-> field names differ (`EventID` not `EventCode`, and the account/IP fields are
-> named differently). The **Sysmon** `source`/`sourcetype` in particular varies
-> between the Windows TA and the dedicated Sysmon TA — confirm it against one
-> real event before trusting the Sysmon searches.
+> **Field-name caveat:** on the XML Sysmon input the event-id field may be
+> `EventID` rather than `EventCode`, and values come from XML extractions. The
+> answer keys use `EventCode` and the common Sysmon field names (`Image`,
+> `ParentImage`, `CommandLine`, `TargetObject`, …) — confirm them against one
+> real event if a Sysmon search returns nothing.
+>
+> **Sysmon only runs where you install it.** In this lab that's DC01 and the
+> clients you ran `Install-SysmonClient.ps1` on. A scenario whose evidence is
+> Sysmon (02, and parts of 04/05) returns nothing from a host that has no Sysmon.
 
 **Run each scenario once yourself and confirm the searches return the events
 before relying on them.**

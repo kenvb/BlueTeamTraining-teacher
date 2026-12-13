@@ -1,6 +1,6 @@
-# Scenario 03 — Kerberoasting · TEACHER / ANSWER KEY
+# Scenario 03 — Kerberoasting · Answer key & setup
 
-**Student brief:** [`Assignments/03-ticket-harvest-en.md`](../../Assignments/03-ticket-harvest-en.md)
+**Assignment:** [`Assignments/03-ticket-harvest-en.md`](../../Assignments/03-ticket-harvest-en.md)
 **ATT&CK:** T1558.003 — Steal or Forge Kerberos Tickets: Kerberoasting
 **Run from:** WS01 · **Admin:** not required · **Difficulty:** ★★
 
@@ -15,7 +15,7 @@ all SPN accounts and cracks them **offline**, invisibly to the domain. Here the
 "attacker" (a normal logged-on user on WS01) requests TGS tickets for every
 account with an SPN in one sweep.
 
-The teaching point: a single user suddenly requesting many service tickets,
+Why this matters: a single user suddenly requesting many service tickets,
 especially with the weak **RC4** cipher, is the Kerberoasting footprint — and it
 all happens over legitimate Kerberos, no failed logons, no exploit.
 
@@ -94,7 +94,10 @@ index=* source="WinEventLog:Security" sourcetype=WinEventLog EventCode=4769 Tick
 > (`Ticket_Encryption_Type`, `Ticket Encryption Type`, or inside the message).
 > Confirm against one event, then adjust.
 
-### What a good student answer identifies
+### What you should have found
+
+Now that the exercise is over, compare these against your own notes. You should have identified:
+
 - One account requesting service tickets for **many services** at once (not the
   one-or-two a real workflow needs).
 - The use of **RC4 / 0x17** encryption as the suspicious indicator.

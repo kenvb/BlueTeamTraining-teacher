@@ -1,6 +1,6 @@
-# Scenario 02 — Hands-on-keyboard discovery · TEACHER / ANSWER KEY
+# Scenario 02 — Hands-on-keyboard discovery · Answer key & setup
 
-**Student brief:** [`Assignments/02-someone-looking-around-en.md`](../../Assignments/02-someone-looking-around-en.md)
+**Assignment:** [`Assignments/02-someone-looking-around-en.md`](../../Assignments/02-someone-looking-around-en.md)
 **ATT&CK:** T1082, T1033, T1016, T1087.001/.002, T1069.002, T1018, T1046
 **Run from:** WS01 · **Admin:** not required · **Difficulty:** ★★
 
@@ -16,7 +16,7 @@ machines in the domain, and which network services are reachable. No exploit —
 just a rapid burst of reconnaissance commands no normal user would run
 back-to-back.
 
-The teaching point: individually these commands are benign; the **pattern and
+Why this matters: individually these commands are benign; the **pattern and
 tempo** (whoami → net user → net group "Domain Admins" → nltest → port scan, all
 in two minutes from one host) is the signal.
 
@@ -61,30 +61,33 @@ enabled object-access auditing — the Sysmon process story is the primary signa
 
 Burst of discovery binaries from one host/user:
 ```spl
-index=* source="WinEventLog:Microsoft-Windows-Sysmon/Operational" sourcetype=WinEventLog EventCode=1
+index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
   (Image="*\\whoami.exe" OR Image="*\\net.exe" OR Image="*\\net1.exe"
    OR Image="*\\nltest.exe" OR Image="*\\systeminfo.exe" OR Image="*\\ipconfig.exe"
    OR Image="*\\hostname.exe" OR Image="*\\arp.exe" OR Image="*\\route.exe")
 | stats count values(CommandLine) as commands min(_time) as first max(_time) as last
-    by Computer, User, ParentImage
+    by ComputerName, User, ParentImage
 | sort - count
 ```
 
 Sensitive group enumeration specifically:
 ```spl
-index=* source="WinEventLog:Microsoft-Windows-Sysmon/Operational" sourcetype=WinEventLog EventCode=1
+index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
   CommandLine="*Domain Admins*" OR CommandLine="*Enterprise Admins*"
-| table _time, Computer, User, ParentImage, CommandLine
+| table _time, ComputerName, User, ParentImage, CommandLine
 ```
 
 Outbound scan to multiple ports from one process:
 ```spl
-index=* source="WinEventLog:Microsoft-Windows-Sysmon/Operational" sourcetype=WinEventLog EventCode=3
-| stats dc(DestinationPort) as ports values(DestinationPort) as port_list by Computer, Image, DestinationIp
+index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=3
+| stats dc(DestinationPort) as ports values(DestinationPort) as port_list by ComputerName, Image, DestinationIp
 | where ports > 3
 ```
 
-### What a good student answer identifies
+### What you should have found
+
+Now that the exercise is over, compare these against your own notes. You should have identified:
+
 - A single host/user running a **chain** of discovery commands in a short window.
 - The attacker's interest in **privileged groups** (Domain Admins / Enterprise
   Admins) and **domain controllers** (nltest) — i.e. they're mapping targets.

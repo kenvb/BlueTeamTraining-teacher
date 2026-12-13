@@ -1,6 +1,6 @@
-# Scenario 01 — Password spray · TEACHER / ANSWER KEY
+# Scenario 01 — Password spray · Answer key & setup
 
-**Student brief:** [`Assignments/01-noisy-logins-en.md`](../../Assignments/01-noisy-logins-en.md)
+**Assignment:** [`Assignments/01-noisy-logins-en.md`](../../Assignments/01-noisy-logins-en.md)
 **ATT&CK:** T1110.003 — Brute Force: Password Spraying
 **Run from:** an operator console → **targets `win10-2`** (remote) · **Admin:**
 needs admin on the target · **Difficulty:** ★★
@@ -26,19 +26,27 @@ Three accounts use that password, so they fall in **both** waves. Compromised
 
 Everyone else fails. Two things make this a richer exercise than a plain spray:
 
-- **It's run remotely.** PurpleSharp executes from an operator console and pushes
-  the work onto `win10-2` over WMI, so on `win10-2` the process is **not**
-  `PurpleSharp_x64.exe` — it's the disguised helpers `Installer.exe` and
-  `xy.exe`. Students **cannot** just search for "purplesharp"; they have to
-  reason from behaviour and spot an odd binary running from a temp folder.
+- **It's run remotely.** The simulator runs from a separate console and pushes
+  the work onto `win10-2`, so the tool that produced all this doesn't appear in
+  the logs you investigate. That's deliberate: there's no "find the attacker's
+  program" shortcut, so the detection has to come from the attack's behaviour —
+  exactly as it would in the real world, where you rarely get the attacker's
+  binary handed to you.
 - **Two auth protocols** leave two different event trails on the DC (Kerberos
-  4771/4768 vs NTLM 4776), so students see the same attack from two angles.
+  4771/4768 vs NTLM 4776), so you see the same attack from two angles.
 
 ---
 
 ## How to run it
 
 This is a **remote** playbook (`"type": "remote"`, `remote_host: "win10-2"`).
+
+> **Design intent.** The spray runs remotely from `win10-2` using innocuously
+> named helpers *on purpose* — not so students hunt the simulator, but so they
+> **can't shortcut the exercise by finding it**. There is intentionally no "find
+> the evil binary" step here. Detection is meant to rest on the **spray
+> behaviour in the authentication logs** (below), which is what a real spray
+> looks like whatever tool produced it.
 
 1. Put `PurpleSharp_x64.exe` and `playbook.json` on the **operator console**
    (any box that can reach `win10-2` — this is *not* `win10-2` itself).
@@ -52,26 +60,19 @@ This is a **remote** playbook (`"type": "remote"`, `remote_host: "win10-2"`).
 4. **Write down the start/end timestamps.** Results land in
    `playbook_results.json` on the console.
 
-> **Keep the operator console out of Splunk.** The disguise only works if
-> `win10-2`'s logs (showing `Installer.exe` / `xy.exe`) are what students see.
-> If the console forwards its own logs, `PurpleSharp_x64.exe` shows up there and
-> the cheat is back. Don't put a forwarder on the console (or send it to an index
-> students can't read). `win10-2` **should** forward — that's the telemetry you
-> want them to work from.
+> **Keep the operator console out of Splunk.** If the console forwards its own
+> logs, `PurpleSharp_x64.exe` shows up there and students can shortcut the whole
+> exercise by searching for it. Don't put a forwarder on the console (or send it
+> to an index students can't read).
 
 ---
 
 ## Answer key — what the telemetry looks like
 
-> **Where it runs.** On `win10-2`, PurpleSharp's helpers do the spraying:
-> `C:\Windows\Temp\Installer.exe` (enumerator) and
-> `…\AppData\Local\Temp\xy.exe` (simulator), launched by `WmiPrvSE.exe` because
-> the operator console reached in over WMI. That WMI entry also leaves a
-> **network logon (4624 Type 3)** on `win10-2` from the console's address.
-
-The spray signature is **one source (`win10-2`)** validating **every account**
-in short bursts, twice — once over Kerberos, once over NTLM — with three
-successes each time.
+The whole scenario is an **authentication-log story on the DC**: **one source
+(`win10-2`)** validating **every account** in short bursts, twice — once over
+Kerberos, once over NTLM — with three successes each time. The simulator itself
+is not part of the investigation; the whole signal is in the auth telemetry.
 
 **On the DC (`DC01`):**
 - **Kerberos wave** — **4771** pre-authentication failed, `Failure_Code` = `0x18`
@@ -82,13 +83,9 @@ successes each time.
   `0xC000006A`, the three successes carry `Error_Code` = `0x0` (Audit Success);
   `Logon_Account` = target, `Source_Workstation` = `win10-2`.
 
-**On `win10-2`:**
-- **Sysmon Event 1** — `WmiPrvSE.exe` → `Installer.exe` → `xy.exe`. The odd
-  binary in a temp path is the real IOC here (no "purplesharp" string to find).
-- **Sysmon Event 11** — those binaries being written into `C:\Windows\Temp\`
-  and `…\AppData\Local\Temp\`.
-- **4624 Type 3** from the operator console (the WMI landing), and local
-  **4625 / 4624 Type 2** for the spray attempts themselves.
+The constant source (`win10-2`) across every targeted account, in two protocol
+bursts, is the spray. That's the whole signal — no host-side process hunting
+required or intended.
 
 ### Splunk starter searches (confirm fields against one real event first)
 
@@ -116,29 +113,21 @@ index=* source="WinEventLog:Security" sourcetype=WinEventLog
 | table _time, ComputerName, EventCode, Account_Name, Logon_Account, Source_Workstation
 ```
 
-**The disguised tool on `win10-2`** — the artifact students should find instead
-of a PurpleSharp process:
-```spl
-index=* source="WinEventLog:Microsoft-Windows-Sysmon/Operational" sourcetype=WinEventLog EventCode=1
-  ParentImage="*\\WmiPrvSE.exe"
-| table _time, ComputerName, ParentImage, Image, CommandLine, User
-```
+### What you should have found
 
-### What a good student answer identifies
+Now that the exercise is over, compare these against your own notes. You should have identified:
+
 - One source (`win10-2`) validating credentials for **many** accounts in short
   bursts — a spray, not a user mistyping.
 - That it happened **twice with two protocols** (Kerberos then NTLM), same bad
   password across all accounts.
 - The **three** compromised accounts (`hdeclercq`, `ylemmens`, `gverstraeten`).
-- A **suspicious binary run from a temp folder via WMI** — reasoning from
-  behaviour because there's no obvious tool name to grep for.
 - The source host and timeframe; why per-account lockout didn't trigger.
 
-> **Verify in your lab:** PurpleSharp's spray variations (task 1 = variation 1,
-> task 2 = variation 2 with a `host_target`) can differ in whether attempts land
-> as local (Type 2) or network (Type 3) logons, and on which host. Confirm the
-> logon types and source host against your captured events before finalising the
-> brief — the Kerberos-vs-NTLM split on the DC is the reliable part.
+> **Verify in your lab:** confirm the DC-side field names (`Failure_Code`,
+> `Error_Code`, `Client_Address`, `Source_Workstation`) and that the source
+> shows as `win10-2` on both waves. The Kerberos-vs-NTLM split is the reliable
+> part; the exact success events (4768 vs 4776 `0x0`) are worth eyeballing once.
 
 ---
 
