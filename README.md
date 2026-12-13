@@ -2,8 +2,14 @@
 
 Breach-and-attack-simulation scenarios for training entry-level SOC analysts in
 a small Active Directory lab (`lab.local`): a Windows Server 2025 domain
-controller and a Windows 11 Pro client, both forwarding Windows event + Sysmon
-logs to Splunk.
+controller and one or more Windows 11 Pro clients, all forwarding Windows event
++ Sysmon logs to Splunk.
+
+> **Hostnames are examples.** Names like `DC01`, `win10-2` or `DESKTOP-NH97RGF`
+> throughout this repo are just placeholders — `win10-2` is simply *a* client,
+> and there may be several. Your actual exercise will use whatever hostnames your
+> lab was built with. Treat the names as "the DC" / "a client" and match them to
+> your own environment.
 
 Attacker behaviour is simulated with [PurpleSharp](https://www.purplesharp.com/),
 which generates authentic telemetry **without** performing real attacks — it
