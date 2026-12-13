@@ -1,49 +1,35 @@
 {
-  "type": "local",
-  "sleep": 0,
-  "playbooks": [
-    {
-      "name": "Password Spray - multi round",
-      "enabled": true,
-      "playbook_sleep": 60,
-      "tasks": [
-        {
-          "technique_id": "T1110.003",
-          "variation": 1,
-          "protocol": "NTLM",
-          "spray_password": "WinterNacht2026!",
-          "task_sleep": 1,
-          "user_target_type": 2,
-          "user_target_total": 1000
-        },
-        {
-          "technique_id": "T1110.003",
-          "variation": 1,
-          "protocol": "NTLM",
-          "spray_password": "December2026!",
-          "task_sleep": 1,
-          "user_target_type": 2,
-          "user_target_total": 1000
-        },
-        {
-          "technique_id": "T1110.003",
-          "variation": 1,
-          "protocol": "NTLM",
-          "spray_password": "Welcome01!",
-          "task_sleep": 1,
-          "user_target_type": 2,
-          "user_target_total": 1000
-        },
-        {
-          "technique_id": "T1110.003",
-          "variation": 1,
-          "protocol": "NTLM",
-          "spray_password": "Autumn2026!",
-          "task_sleep": 1,
-          "user_target_type": 2,
-          "user_target_total": 1000
-        }
-      ]
-    }
-  ]
+	"type": "remote",
+	"domain": "lab.local",
+	"username": "labadmin",
+	"sleep": 0,
+	"playbooks": [
+		{
+			"name": "Adversary Simulation Playbook",
+			"remote_host": "win10-2",
+			"scout_full_path": "C:\\Windows\\Temp\\Installer.exe",
+			"simulator_relative_path": "AppData\\Local\\Temp\\xy.exe",
+			"enabled": true,
+			"playbook_sleep": 3,
+			"tasks": [
+				{
+					"technique_id": "T1110.003",
+					"spray_password": "Winter2026!",
+					"variation": 1,
+					"user_target_type": 2,
+					"user_target_total": 200
+				},
+				{
+					"technique_id": "T1110.003",
+					"spray_password": "Winter2026!",
+					"variation": 2,
+					"protocol": "NTLM",
+					"user_target_type": 2,
+					"user_target_total": 200,
+					"host_target_type": 2,
+					"host_target_total": 1
+				}
+			]
+		}
+	]
 }
