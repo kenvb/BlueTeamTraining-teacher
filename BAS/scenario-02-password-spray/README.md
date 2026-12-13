@@ -1,6 +1,6 @@
-# Scenario 01 — Password spray · Answer key & setup
+# Scenario 02 — Password spray · Answer key & setup
 
-**Assignment:** [`Assignments/01-noisy-logins-en.md`](../../Assignments/01-noisy-logins-en.md)
+**Assignment:** [`Assignments/02-noisy-logins-en.md`](../../Assignments/02-noisy-logins-en.md)
 **ATT&CK:** T1110.003 — Brute Force: Password Spraying
 **Run from:** an operator console → **targets `win10-2`** (remote) · **Admin:**
 needs admin on the target · **Difficulty:** ★★

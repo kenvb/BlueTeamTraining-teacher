@@ -1,6 +1,6 @@
-# Scenario 02 — Hands-on-keyboard discovery · Answer key & setup
+# Scenario 01 — Hands-on-keyboard discovery · Answer key & setup
 
-**Assignment:** [`Assignments/02-someone-looking-around-en.md`](../../Assignments/02-someone-looking-around-en.md)
+**Assignment:** [`Assignments/01-someone-looking-around-en.md`](../../Assignments/01-someone-looking-around-en.md)
 **ATT&CK:** T1082, T1033, T1016, T1087.001/.002, T1069.002, T1018, T1046
 **Run from:** WS01 · **Admin:** not required · **Difficulty:** ★★
 

@@ -22,8 +22,8 @@ them in Splunk.
 
 | # | Opdracht (NL) | Brief (EN) | Teacher material |
 |---|---------------|------------|------------------|
-| 1 | [Druk verkeer bij het aanmelden](Assignments/01-noisy-logins.md) | [en](Assignments/01-noisy-logins-en.md) | [password spray](BAS/scenario-01-password-spray/) |
-| 2 | [Iemand kijkt rond](Assignments/02-someone-looking-around.md) | [en](Assignments/02-someone-looking-around-en.md) | [recon](BAS/scenario-02-recon/) |
+| 1 | [Iemand kijkt rond](Assignments/01-someone-looking-around.md) | [en](Assignments/01-someone-looking-around-en.md) | [recon](BAS/scenario-01-recon/) |
+| 2 | [Druk verkeer bij het aanmelden](Assignments/02-noisy-logins.md) | [en](Assignments/02-noisy-logins-en.md) | [password spray](BAS/scenario-02-password-spray/) |
 | 3 | [Ticketoogst](Assignments/03-ticket-harvest.md) | [en](Assignments/03-ticket-harvest-en.md) | [kerberoasting](BAS/scenario-03-kerberoasting/) |
 | 4 | [Blijven plakken](Assignments/04-staying-power.md) | [en](Assignments/04-staying-power-en.md) | [persistence](BAS/scenario-04-persistence/) |
 | 5 | [Naar het kroonjuweel](Assignments/05-reaching-the-crown-jewels.md) | [en](Assignments/05-reaching-the-crown-jewels-en.md) | [lateral movement](BAS/scenario-05-lateral-movement/) |

@@ -112,7 +112,7 @@ per channel:
 >
 > **Sysmon only runs where you install it.** In this lab that's DC01 and the
 > clients you ran `Install-SysmonClient.ps1` on. A scenario whose evidence is
-> Sysmon (02, and parts of 04/05) returns nothing from a host that has no Sysmon.
+> Sysmon (01, and parts of 04/05) returns nothing from a host that has no Sysmon.
 
 **Run each scenario once yourself and confirm the searches return the events
 before relying on them.**
@@ -123,8 +123,8 @@ before relying on them.**
 
 | # | Folder | Theme | Run from | Admin? | Difficulty |
 |---|--------|-------|----------|--------|------------|
-| 1 | `scenario-01-password-spray` | Many failed logons, then a hit | WS01 | no | ★ |
-| 2 | `scenario-02-recon`          | Hands-on-keyboard enumeration  | WS01 | no | ★★ |
+| 1 | `scenario-01-recon`          | Hands-on-keyboard enumeration  | DC01 | no | ★★ |
+| 2 | `scenario-02-password-spray` | Many failed logons, then a hit | win10-2 → DC01 | no | ★ |
 | 3 | `scenario-03-kerberoasting`  | Service-ticket harvesting      | WS01 | no | ★★ |
 | 4 | `scenario-04-persistence`    | Account + service + task       | WS01 | **yes** | ★★★ |
 | 5 | `scenario-05-lateral-movement` | Pivot to the DC + cred access | WS01 → DC01 | **yes** | ★★★★ |
