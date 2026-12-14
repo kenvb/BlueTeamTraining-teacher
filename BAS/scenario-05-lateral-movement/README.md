@@ -65,10 +65,15 @@ Invoke-Command -ComputerName DC01 -Credential $cred -ScriptBlock {
 }
 ```
 
-Note the timestamps. If LSASS access is blocked (Credential Guard / Defender
-ASR on Server 2025), you still get the **lateral-movement** telemetry plus the
-**block event** — a perfectly good thing for students to find. Decide which
-version you want and set the DC's protections accordingly.
+Note the timestamps. On a stock **Server 2025 DC with Defender on**, the dump
+does **not** succeed: Defender recognises the `comsvcs.dll MiniDump` of LSASS as
+the hacktool **`HackTool:Win32/DumpLsass.H`**, flags it **High**, and removes the
+dump. That's not a failure of the exercise — it *is* the lesson. The attempt is
+loud and clearly labelled, and catching the attempt is exactly what a SOC should
+do. The reliable credential-access signal in this lab is therefore the
+**Defender detection**, not a successful dump. (If you ever want the "successful
+dump" variant for teaching, you'd have to weaken Defender on the DC — not
+recommended; the blocked case is the realistic and more useful one.)
 
 > If `Test-WSMan DC01` fails, enable remoting on the DC with `Enable-PSRemoting
 > -Force` (elevated) and retry.
@@ -77,66 +82,110 @@ version you want and set the DC's protections accordingly.
 
 ## Answer key — what the telemetry looks like
 
-Two threads spanning **client → DC**: a remote-session thread, then a
-credential-access thread. The strongest signal is on the **DC**.
+Two threads spanning **client → DC**: a remote-session thread (lateral
+movement), then a credential-access thread. The strongest, most unambiguous
+signal is the **Defender detection on the DC**, which names both the technique
+and the exact command.
 
 **On the client (the origin):**
 - Sysmon **Event 1**: `powershell.exe` running the `Invoke-Command`.
 - Sysmon **Event 3**: outbound connection to the DC on **5985** (WinRM HTTP) or
   **5986** (HTTPS) — the remoting channel.
 
-**On the DC — Security log:**
-- **4624** logon, **Logon Type 3** (network), `Account_Name = labadmin`,
+**On the DC — Security log (the pivot):**
+- **4624** logon, **Logon Type 3** (network), the admin account you used, with
   `Source_Network_Address` = the client's IP — the pivot, and the breadcrumb
-  back to the source. Often **4672** (special privileges) alongside it.
+  back to the source host. Often **4672** (special privileges assigned)
+  alongside it, because the account is a Domain Admin.
 
-**On the DC — Sysmon:**
-- **Event 1**: **`wsmprovhost.exe`** (the WinRM host) as **parent**, spawning
-  `whoami.exe`, `hostname.exe`, and **`rundll32.exe`**. `wsmprovhost` spawning
-  anything is the remote-session tell.
-- **Event 10** (process access): a handle to **`lsass.exe`** from
-  `rundll32.exe`, `GrantedAccess` `0x1fffff` (or `0x1410`) — the **LSASS dump**
-  signature, and the single strongest indicator. It's the *behaviour* (something
-  opened lsass) that matters, not the binary name.
-- **Event 11** (file create): **`C:\Windows\Temp\lsass.dmp`** written by
-  `rundll32.exe` — the dump landing on disk.
+**On the DC — Defender (the headline credential-access signal):**
+This is what actually fires in a Defender-protected lab, and it's gold:
+- **EventCode 1116** (*malware detected*) then **EventCode 1117** (*action
+  taken: Remove*) in `Microsoft-Windows-Windows Defender/Operational`.
+- `signature = HackTool:Win32/DumpLsass.H`, `Severity = High`, `Category = Tool`.
+- The whole attacker command line is captured in the **`Path`** field:
+  `CmdLine:_C:\Windows\System32\rundll32.exe C:\Windows\System32\comsvcs.dll
+  MiniDump <pid> C:\Windows\Temp\lsass.dmp full`.
+- `Action = Remove` — Defender quarantined/removed the dump.
+
+That single pair of events tells the whole story: *someone tried to dump LSASS
+on the DC with comsvcs, and it was caught.* A student who finds this has found
+the attack.
+
+**On the DC — Sysmon (corroborating, but don't rely on the LSASS events):**
+- **Event 8** (CreateRemoteThread) with `SourceImage = …\wsmprovhost.exe`,
+  which this lab's sysmon-modular config tags
+  `RuleName: technique_id=T1055,technique_name=Process Injection` — a remote
+  thread spun up through the WinRM host, in the same second as the dump attempt.
+  A nice corroboration that the activity came in over remoting.
+- **Event 1** (`wsmprovhost.exe` as **parent**): in principle `whoami.exe`,
+  `hostname.exe` and `rundll32.exe` appear here. **In this lab they're sparse or
+  absent** — the sysmon-modular config filters benign LotL children, and
+  Defender killed the `rundll32` dump mid-flight. Treat a *present* `wsmprovhost`
+  child as a strong tell, but don't expect the full set.
+- **Event 10** (handle to `lsass.exe`) and **Event 11** (`lsass.dmp` on disk):
+  the classic LSASS-dump signatures — **but in this lab they did not fire**,
+  because Defender intercepted and removed the dump by signature before a usable
+  handle or file persisted. Know them (they're the textbook indicators), but the
+  Defender 1116/1117 pair is the reliable detection here.
 
 **On the DC — PowerShell/WinRM logs (if enabled):**
 - `Microsoft-Windows-PowerShell/Operational` **4104** script-block logging
   captures the remote scriptblock, including the `comsvcs.dll MiniDump` line.
 - `Microsoft-Windows-WinRM/Operational` shows the inbound session.
 
-**On the DC — if blocked:** a Defender/ASR block event in
-`Microsoft-Windows-Windows Defender/Operational` instead of a successful handle.
-
 ### Splunk starter searches (confirm fields against one real event first)
 
-Network logon to the DC from the client (the pivot):
+Network logon to the DC from the client — the pivot. A DC logs a *constant*
+stream of Type 3 logons (every machine account, replication, normal traffic), so
+the raw search is pure noise. **Drop the machine accounts** (`...$`) and the
+attacker's single admin pivot stands out as a low-count entry from the client's
+IP:
 ```spl
 index=* source="WinEventLog:Security" sourcetype=WinEventLog EventCode=4624 Logon_Type=3
-  ComputerName="dc01*" Account_Name="labadmin"
-| table _time, ComputerName, Account_Name, Logon_Type, Source_Network_Address, Workstation_Name
+  ComputerName="dc01*" NOT Account_Name="*$" NOT Account_Name="ANONYMOUS LOGON"
+| stats count min(_time) as first max(_time) as last by Account_Name, Source_Network_Address, Workstation_Name
+| sort + count
 ```
 
-WinRM host spawning processes on the DC:
+**Better: pivot from the Defender alert.** The 1116/1117 detection below already
+gives you the host (DC) and the exact timestamp. Don't hunt blindly — narrow the
+logon search to the minute around that alert and the source IP falls right out.
+This is the real investigative skill in this scenario: *a credential-dump alert
+hands you a host and a time; pivot to the logons at that moment to learn where
+the attacker came from.*
 ```spl
-index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
-  ComputerName="dc01*" ParentImage="*\\wsmprovhost.exe"
-| table _time, ComputerName, ParentImage, Image, CommandLine, User
+index=* source="WinEventLog:Security" sourcetype=WinEventLog EventCode=4624 Logon_Type=3
+  ComputerName="dc01*" NOT Account_Name="*$"
+  earliest=-2m@m latest=+2m@m
+| table _time, Account_Name, Source_Network_Address, Workstation_Name
+```
+(Set the time picker to a few minutes around the Defender detection, or use the
+`earliest`/`latest` anchored to that event's time.)
+
+**The headline — Defender caught the LSASS dump on the DC:**
+```spl
+index=* source="WinEventLog:Microsoft-Windows-Windows Defender/Operational" sourcetype=WinEventLog
+  ComputerName="dc01*" EventCode IN (1116,1117)
+| table _time, ComputerName, EventCode, signature, Severity, Category, Action, Path
+```
+(`signature=HackTool:Win32/DumpLsass.H`; the `Path` field holds the full
+`rundll32 … comsvcs.dll MiniDump … lsass.dmp` command line.)
+
+WinRM host activity on the DC — remote thread injection + any spawned children:
+```spl
+index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"
+  ComputerName="dc01*" (EventCode=8 OR (EventCode=1 ParentImage="*\\wsmprovhost.exe"))
+  wsmprovhost
+| table _time, ComputerName, EventCode, SourceImage, Image, ParentImage, RuleName, CommandLine
 ```
 
-LSASS access — the credential-dump smoking gun:
+The textbook LSASS signatures — **expected to be empty in this lab** (Defender
+removed the dump); run them so students see the *absence* and understand why:
 ```spl
-index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=10
-  ComputerName="dc01*" TargetImage="*\\lsass.exe"
-| table _time, ComputerName, SourceImage, GrantedAccess, CallTrace
-```
-
-The dump file written on the DC:
-```spl
-index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=11
-  ComputerName="dc01*" TargetFilename="*\\lsass.dmp"
-| table _time, ComputerName, Image, TargetFilename
+index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"
+  ComputerName="dc01*" (EventCode=10 TargetImage="*\\lsass.exe") OR (EventCode=11 TargetFilename="*\\lsass.dmp")
+| table _time, ComputerName, EventCode, SourceImage, GrantedAccess, TargetFilename
 ```
 
 ### What you should have found
@@ -144,12 +193,15 @@ index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
 Now that the exercise is over, compare these against your own notes. You should have identified:
 
 - Activity that **lands on the DC from another host** — the pivot, traced via
-  the source address on the network logon.
-- A **network logon (type 3)** to the DC using an admin account, over **WinRM**
-  (`wsmprovhost.exe` spawning child processes).
-- An attempt to **access LSASS** on the DC (and a `lsass.dmp` written to
-  `C:\Windows\Temp`), or the block event if prevented.
-- Why a DC is the worst possible place for this: it holds every credential.
+  the source address on the **network logon (type 3)** with an admin account,
+  arriving over **WinRM**.
+- A **blocked attempt to dump LSASS** on the DC: Defender's
+  `HackTool:Win32/DumpLsass.H` detection (events 1116/1117), with the full
+  `comsvcs.dll MiniDump` command line recorded — and the understanding that the
+  *absence* of a successful dump is Defender doing its job, not the attack
+  failing to happen.
+- Why a DC is the worst possible place for this: it holds every credential, so
+  an LSASS dump there is an attempt on the whole domain.
 
 ---
 
