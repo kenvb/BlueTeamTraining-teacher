@@ -14,7 +14,7 @@ around, made changes to the machine, went after credentials, reached further
 into the network, and set things up to keep their access. Your job is to
 reconstruct that chain.
 
-All hosts — client **and** the domain controller — forward their logs to Splunk.
+Only the domain controller and the workstation forward their logs to Splunk.
 
 ## Your task
 

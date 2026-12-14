@@ -10,8 +10,8 @@ senioranalist dat de aanvaller gestopt is met rommelen op de client en het op de
 domein in handen heeft. Als ze daar voet aan de grond hebben, loopt elk account
 in het bedrijf gevaar.
 
-Jouw taak is dit te bevestigen of uit te sluiten. Alle hosts — client **én**
-server — sturen hun logs door naar Splunk. Dit onderzoek voert je over **meer dan
+Jouw taak is dit te bevestigen of uit te sluiten. Enkel de domeincontroller en
+het werkstation sturen hun logs door naar Splunk. Dit onderzoek voert je over **meer dan
 één machine**.
 
 ## Je opdracht

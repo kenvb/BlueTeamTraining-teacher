@@ -10,7 +10,7 @@ away" and wants someone to eyeball what that machine was actually doing around
 the time of the alert. Nothing was blocked, so if something bad happened, it
 happened.
 
-All hosts forward their logs to Splunk.
+Only the domain controller and the workstation forward their logs to Splunk.
 
 ## Your task
 

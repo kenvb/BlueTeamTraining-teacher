@@ -10,8 +10,8 @@ gone after the **domain controller** itself — the server that holds the keys t
 the entire domain. If they've got a foothold there, every account in the company
 is at risk.
 
-Your job is to confirm or rule it out. All hosts — client **and** server —
-forward their logs to Splunk. This investigation will take you across **more
+Your job is to confirm or rule it out. Only the domain controller and the
+workstation forward their logs to Splunk. This investigation will take you across **more
 than one machine**.
 
 ## Your task

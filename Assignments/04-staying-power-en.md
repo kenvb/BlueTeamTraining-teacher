@@ -9,7 +9,8 @@ workstations they didn't recognise — "Windows Update Helper" — and it didn't
 look quite right. They're busy and punted it to the SOC: "probably nothing, can
 you check?"
 
-You suspect it might not be nothing. All hosts forward their logs to Splunk.
+You suspect it might not be nothing. Only the domain controller and the
+workstation forward their logs to Splunk.
 
 ## Your task
 

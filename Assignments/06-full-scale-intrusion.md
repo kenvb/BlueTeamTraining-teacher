@@ -14,8 +14,7 @@ aanvaller keek rond, maakte wijzigingen aan de machine, ging achter
 inloggegevens aan, reikte dieper het netwerk in, en richtte zaken in om zijn
 toegang te behouden. Jouw taak is die keten te reconstrueren.
 
-Alle hosts — de client **én** de domeincontroller — sturen hun logs door naar
-Splunk.
+Enkel de domeincontroller en het werkstation sturen hun logs door naar Splunk.
 
 ## Je opdracht
 

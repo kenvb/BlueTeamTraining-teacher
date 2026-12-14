@@ -9,8 +9,9 @@ Sales en HR hadden het gevoel dat er "met hun account was aangemeld" — niets
 concreets, gewoon een onderbuikgevoel dat er iets niet klopte. Het management
 vroeg de SOC om er snel even naar te kijken voor het een groter probleem wordt.
 
-Je hebt volledige toegang tot de logs van het bedrijf in Splunk. Alle
-Windows-hosts sturen hun events daarnaartoe door.
+Je hebt volledige toegang tot de logs van het bedrijf in Splunk. Enkel de
+domeincontroller en het werkstation van de gebruiker sturen hun logs daarnaartoe
+door.
 
 ## Je opdracht
 

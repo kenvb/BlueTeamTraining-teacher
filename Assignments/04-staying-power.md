@@ -9,8 +9,8 @@ service op die hij niet herkende — "Windows Update Helper" — en die zag er n
 helemaal pluis uit. Hij heeft het druk en schoof het door naar de SOC:
 "waarschijnlijk niks, kun jij eens kijken?"
 
-Jij vermoedt dat het misschien wél iets is. Alle hosts sturen hun logs door naar
-Splunk.
+Jij vermoedt dat het misschien wél iets is. Enkel de domeincontroller en het
+werkstation sturen hun logs door naar Splunk.
 
 ## Je opdracht
 

@@ -11,7 +11,7 @@ bekijkt wat die machine rond het tijdstip van het alarm precies aan het doen was
 Er werd niets geblokkeerd, dus áls er iets slechts gebeurd is, dan is het ook
 echt gebeurd.
 
-Alle hosts sturen hun logs door naar Splunk.
+Enkel de domeincontroller en het werkstation sturen hun logs door naar Splunk.
 
 ## Je opdracht
 

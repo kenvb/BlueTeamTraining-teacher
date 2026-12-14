@@ -10,8 +10,8 @@ databases, web apps and scheduled jobs — because their passwords are often old
 weak, and rarely changed. Your manager wants to know: has anything like that
 happened in our environment recently?
 
-There was no alert. You're hunting, not responding to one. All hosts forward
-their logs to Splunk.
+There was no alert. You're hunting, not responding to one. Only the domain
+controller and the user's workstation forward their logs to Splunk.
 
 ## Your task
 

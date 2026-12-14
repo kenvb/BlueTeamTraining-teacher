@@ -11,7 +11,8 @@ zwak en zelden gewijzigd zijn. Je manager wil weten: is er bij ons recent iets
 soortgelijks gebeurd?
 
 Er was geen alarm. Je bent aan het jagen (hunting), niet aan het reageren op een
-melding. Alle hosts sturen hun logs door naar Splunk.
+melding. Enkel de domeincontroller en het werkstation van de gebruiker sturen
+hun logs door naar Splunk.
 
 ## Je opdracht
 

@@ -9,8 +9,8 @@ Sales and HR teams got a "your account was used to sign in" feeling — nothing
 concrete, just a hunch that something was off. Management asked the SOC to take a
 quick look before it becomes a bigger problem.
 
-You have full access to the company's logs in Splunk. All Windows hosts forward
-their events there.
+You have full access to the company's logs in Splunk. Only the domain controller
+and the user's workstation forward their logs there.
 
 ## Your task
 
