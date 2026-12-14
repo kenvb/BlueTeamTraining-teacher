@@ -125,11 +125,13 @@ before relying on them.**
 |---|--------|-------|----------|--------|------------|
 | 1 | `scenario-01-recon`          | Hands-on-keyboard enumeration  | DC01 | no | ★★ |
 | 2 | `scenario-02-password-spray` | Many failed logons, then a hit | win10-2 → DC01 | no | ★ |
-| 3 | `scenario-03-kerberoasting`  | Service-ticket harvesting      | WS01 | no | ★★ |
-| 4 | `scenario-04-persistence`    | Account + service + task       | WS01 | **yes** | ★★★ |
-| 5 | `scenario-05-lateral-movement` | Pivot to the DC + cred access | WS01 → DC01 | **yes** | ★★★★ |
+| 3 | `scenario-03-kerberoasting`  | Service-ticket harvesting      | a client | no | ★★ |
+| 4 | `scenario-04-persistence`    | Account + service + task       | a client | **yes** | ★★★ |
+| 5 | `scenario-05-lateral-movement` | Pivot to the DC + cred access | console → DC01 | **yes** | ★★★★ |
+| 6 | `scenario-06-conti`          | Full intrusion (capstone)      | win10-2 → DC01 | **yes** | ★★★★★ |
 
-Suggested order is 1 → 5; each leans on skills from the one before. Run them on
+Suggested order is 1 → 6; each leans on skills from the one before, and 6 ties
+them all together. Run them on
 separate days (or space them out with idle time) so the student searches don't
 overlap in time. Note the **date/time window** of each run — the student briefs
 tell analysts "around when" an alert fired, and you fill in the real timestamp.

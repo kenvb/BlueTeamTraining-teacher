@@ -1,0 +1,78 @@
+{
+    "type": "remote",
+    "domain": "lab.local",
+    "username": "labadmin",
+    "sleep": 0,
+    "playbooks": [
+        {
+            "name": "Conti emulation (lab) - Discovery",
+            "remote_host": "win10-2",
+            "scout_full_path": "C:\\Windows\\Temp\\Installer.exe",
+            "simulator_relative_path": "AppData\\Local\\Temp\\xy.exe",
+            "enabled": true,
+            "playbook_sleep": 3,
+            "tasks": [
+                { "technique_id": "T1033", "tactic": "Discovery", "variation": 1, "task_sleep": 2 },
+                { "technique_id": "T1016", "tactic": "Discovery", "variation": 1, "task_sleep": 2 },
+                { "technique_id": "T1082", "tactic": "Discovery", "variation": 1, "task_sleep": 2 },
+                { "technique_id": "T1069.001", "tactic": "Discovery", "variation": 1, "task_sleep": 2 },
+                { "technique_id": "T1518.001", "tactic": "Discovery", "variation": 1, "task_sleep": 2 },
+                { "technique_id": "T1059.003", "tactic": "Discovery", "command": "net config workstation", "task_sleep": 2 },
+                { "technique_id": "T1087.002", "tactic": "Discovery", "variation": 1, "task_sleep": 2 },
+                { "technique_id": "T1069.002", "tactic": "Discovery", "variation": 1, "groups": ["Domain Admins", "Enterprise Admins"], "task_sleep": 2 },
+                { "technique_id": "T1201", "tactic": "Discovery", "variation": 1, "task_sleep": 2 },
+                { "technique_id": "T1059.003", "tactic": "Discovery", "command": "nltest /dclist:", "task_sleep": 2 },
+                { "technique_id": "T1018", "tactic": "Discovery", "variation": 1, "task_sleep": 2 },
+                { "technique_id": "T1135", "tactic": "Discovery", "variation": 2, "task_sleep": 2 }
+            ]
+        },
+        {
+            "name": "Conti emulation (lab) - Defense Evasion",
+            "remote_host": "win10-2",
+            "scout_full_path": "C:\\Windows\\Temp\\Installer.exe",
+            "simulator_relative_path": "AppData\\Local\\Temp\\xy.exe",
+            "enabled": true,
+            "playbook_sleep": 3,
+            "tasks": [
+                { "technique_id": "T1562.001", "tactic": "Defense Evasion", "task_sleep": 3 },
+                { "technique_id": "T1564.002", "tactic": "Defense Evasion", "user": "OldAdmin", "task_sleep": 3 },
+                { "technique_id": "T1055.002", "tactic": "Defense Evasion", "process_name": "explorer", "task_sleep": 3 }
+            ]
+        },
+        {
+            "name": "Conti emulation (lab) - Credential Access",
+            "remote_host": "win10-2",
+            "scout_full_path": "C:\\Windows\\Temp\\Installer.exe",
+            "simulator_relative_path": "AppData\\Local\\Temp\\xy.exe",
+            "enabled": true,
+            "playbook_sleep": 3,
+            "tasks": [
+                { "technique_id": "T1003.001", "tactic": "Credential Access", "variation": 2, "task_sleep": 3 }
+            ]
+        },
+        {
+            "name": "Conti emulation (lab) - Lateral Movement",
+            "remote_host": "win10-2",
+            "scout_full_path": "C:\\Windows\\Temp\\Installer.exe",
+            "simulator_relative_path": "AppData\\Local\\Temp\\xy.exe",
+            "enabled": true,
+            "playbook_sleep": 3,
+            "tasks": [
+                { "technique_id": "T1047", "tactic": "Lateral Movement", "variation": 1, "host_target_type": 1, "host_targets": ["dc01"], "payload": "rundll32.exe C:\\ProgramData\\2.dll StartW", "task_sleep": 3 }
+            ]
+        },
+        {
+            "name": "Conti emulation (lab) - Persistence",
+            "remote_host": "win10-2",
+            "scout_full_path": "C:\\Windows\\Temp\\Installer.exe",
+            "simulator_relative_path": "AppData\\Local\\Temp\\xy.exe",
+            "enabled": true,
+            "playbook_sleep": 3,
+            "tasks": [
+                { "technique_id": "T1136.001", "tactic": "Persistence", "variation": 1, "user": "OldAdmin", "task_sleep": 3 },
+                { "technique_id": "T1059.003", "tactic": "Persistence", "command": "net localgroup Administrators OldAdmin /add", "task_sleep": 3 },
+                { "technique_id": "T1053.005", "tactic": "Persistence", "variation": 1, "taskName": "Update", "taskPath": "C:\\Windows\\System32\\rundll32.exe C:\\ProgramData\\2.dll StartW", "task_sleep": 3 }
+            ]
+        }
+    ]
+}
