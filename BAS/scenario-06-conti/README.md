@@ -119,9 +119,9 @@ pattern as scenario 1, as the opening move.
 ```spl
 index=* (source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"
          OR (source="WinEventLog:Security" sourcetype=WinEventLog))
-  (ComputerName="win10-2*" OR ComputerName="dc01*")
+  (host="win10-2*" OR host="dc01*")
 | sort _time
-| table _time, ComputerName, source, EventCode, Image, CommandLine, Account_Name
+| table _time, host, source, EventCode, Image, CommandLine, Account_Name
 ```
 
 **New backdoor admin + its group add:**
@@ -134,7 +134,7 @@ index=* source="WinEventLog:Security" sourcetype=WinEventLog (EventCode=4720 OR 
 ```spl
 index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=13
   TargetObject="*\\Winlogon\\SpecialAccounts\\UserList*"
-| table _time, ComputerName, TargetObject, Details
+| table _time, Computer, TargetObject, Details
 ```
 
 **LSASS access + the pivot to the DC** (reuse scenario-05 searches for Event 10

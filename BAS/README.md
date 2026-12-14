@@ -95,20 +95,32 @@ index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"
 
 per channel:
 
-| Channel        | selector                                                        |
-|----------------|-----------------------------------------------------------------|
-| Security log   | `source="WinEventLog:Security" sourcetype=WinEventLog`           |
-| System log     | `source="WinEventLog:System" sourcetype=WinEventLog`             |
-| Sysmon         | `source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"`   |
+| Channel        | selector                                                        | host field     |
+|----------------|-----------------------------------------------------------------|----------------|
+| Security log   | `source="WinEventLog:Security" sourcetype=WinEventLog`           | `ComputerName` |
+| System log     | `source="WinEventLog:System" sourcetype=WinEventLog`             | `ComputerName` |
+| Defender       | `source="WinEventLog:Microsoft-Windows-Windows Defender/Operational" sourcetype=WinEventLog` | `ComputerName` |
+| Sysmon         | `source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"`   | **`Computer`** |
 
 > `index=*` is used so the searches work regardless of which index the data
 > lands in; narrow it to your real index name for speed once you know it.
 >
-> **Field-name caveat:** on the XML Sysmon input the event-id field may be
-> `EventID` rather than `EventCode`, and values come from XML extractions. The
-> answer keys use `EventCode` and the common Sysmon field names (`Image`,
-> `ParentImage`, `CommandLine`, `TargetObject`, …) — confirm them against one
-> real event if a Sysmon search returns nothing.
+> **The machine name has a different field per input.** Classic `WinEventLog`
+> events (Security, System, Defender) call it `ComputerName`; XML Sysmon events
+> call it `Computer` — Sysmon has **no** `ComputerName` field. A search that
+> mixes both inputs uses Splunk's own **`host`** field, which every event has.
+> This matters most with `stats … by`: a `by` field that's missing silently
+> drops the event, so `stats count by ComputerName` on Sysmon returns *nothing*
+> (while `table` would just show an empty column).
+>
+> Sysmon's event id *is* extracted as `EventCode` (verified), along with the
+> usual Sysmon fields (`Image`, `ParentImage`, `CommandLine`, `TargetObject`,
+> `SourceImage`, `RuleName`, …).
+>
+> **`table` vs `stats`.** `| table f1, f2` shows matching events with only those
+> columns (like KQL `project`). `| stats count by f1, f2` groups them and adds a
+> `count` column (like KQL `summarize count() by`). Both are typed commands; the
+> Raw / List / Table dropdown on the Events tab is just a display mode.
 >
 > **Sysmon only runs where you install it.** In this lab that's DC01 and the
 > clients you ran `Install-SysmonClient.ps1` on. A scenario whose evidence is

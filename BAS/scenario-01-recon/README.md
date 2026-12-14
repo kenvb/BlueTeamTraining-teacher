@@ -66,7 +66,7 @@ index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
    OR Image="*\\nltest.exe" OR Image="*\\systeminfo.exe" OR Image="*\\ipconfig.exe"
    OR Image="*\\hostname.exe" OR Image="*\\arp.exe" OR Image="*\\route.exe")
 | stats count values(CommandLine) as commands min(_time) as first max(_time) as last
-    by ComputerName, User, ParentImage
+    by Computer, User, ParentImage
 | sort - count
 ```
 
@@ -74,15 +74,46 @@ Sensitive group enumeration specifically:
 ```spl
 index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
   CommandLine="*Domain Admins*" OR CommandLine="*Enterprise Admins*"
-| table _time, ComputerName, User, ParentImage, CommandLine
+| table _time, Computer, User, ParentImage, CommandLine
 ```
 
-Outbound scan to multiple ports from one process:
+Outbound scan to multiple ports from one process. This groups by destination
+host, so each row is "process X hit N ports on host Y" — a *vertical* scan of one
+target:
 ```spl
 index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=3
-| stats dc(DestinationPort) as ports values(DestinationPort) as port_list by ComputerName, Image, DestinationIp
+| stats dc(DestinationPort) as ports values(DestinationPort) as port_list by Computer, Image, DestinationIp
 | where ports > 3
 ```
+
+**Follow-up — just a counter.** The query above returns one row per target and
+spills the whole port list back out, which is noisy. Pivot to the source process
+and show *only the numbers* — total connections, distinct hosts, distinct ports —
+one tidy row per process. This lands in Splunk's **Statistics** tab (no raw
+events, no field dump), and the attacker's scanner leaps out as the row with big
+counts:
+```spl
+index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=3
+| stats count as connections dc(DestinationIp) as hosts dc(DestinationPort) as ports
+    by Computer, User, Image
+| where hosts > 3 OR ports > 3
+| sort - connections
+```
+How to read the pair: the **first** query answers *"which target got probed on
+lots of ports?"* (vertical scan); this **counter** answers *"which single
+process swept the network?"* (horizontal sweep) at a glance — one `Image`, high
+`connections`, high `hosts`, high `ports`.
+
+**Drill down** — once a process stands out, list every distinct connection with
+how often it happened (add `Image="*\\<name>.exe"` with the real name to focus
+on it):
+```spl
+index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=3
+| stats count by Computer, User, Image, DestinationIp, DestinationPort
+| sort - count
+```
+Note the field is **`Computer`** on Sysmon events, not `ComputerName` — use the
+wrong one in a `stats … by` and the search silently returns nothing.
 
 ### What you should have found
 

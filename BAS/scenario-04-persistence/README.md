@@ -90,14 +90,14 @@ Run-key persistence via Sysmon:
 ```spl
 index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=13
   TargetObject="*\\CurrentVersion\\Run*"
-| table _time, ComputerName, User, TargetObject, Details
+| table _time, Computer, User, TargetObject, Details
 ```
 
 Tie it together — multiple persistence events on one host in one window:
 ```spl
-index=* sourcetype=WinEventLog (EventCode=4720 OR EventCode=7045 OR EventCode=4698
+index=* ((sourcetype=WinEventLog (EventCode=4720 OR EventCode=7045 OR EventCode=4698))
   OR (source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=13 TargetObject="*\\CurrentVersion\\Run*"))
-| stats values(EventCode) as events count by ComputerName
+| stats values(EventCode) as events count by host
 | where count > 2
 ```
 

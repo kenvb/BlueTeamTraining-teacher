@@ -175,17 +175,17 @@ index=* source="WinEventLog:Microsoft-Windows-Windows Defender/Operational" sour
 WinRM host activity on the DC — remote thread injection + any spawned children:
 ```spl
 index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"
-  ComputerName="dc01*" (EventCode=8 OR (EventCode=1 ParentImage="*\\wsmprovhost.exe"))
+  Computer="dc01*" (EventCode=8 OR (EventCode=1 ParentImage="*\\wsmprovhost.exe"))
   wsmprovhost
-| table _time, ComputerName, EventCode, SourceImage, Image, ParentImage, RuleName, CommandLine
+| table _time, Computer, EventCode, SourceImage, Image, ParentImage, RuleName, CommandLine
 ```
 
 The textbook LSASS signatures — **expected to be empty in this lab** (Defender
 removed the dump); run them so students see the *absence* and understand why:
 ```spl
 index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"
-  ComputerName="dc01*" (EventCode=10 TargetImage="*\\lsass.exe") OR (EventCode=11 TargetFilename="*\\lsass.dmp")
-| table _time, ComputerName, EventCode, SourceImage, GrantedAccess, TargetFilename
+  Computer="dc01*" ((EventCode=10 TargetImage="*\\lsass.exe") OR (EventCode=11 TargetFilename="*\\lsass.dmp"))
+| table _time, Computer, EventCode, SourceImage, GrantedAccess, TargetFilename
 ```
 
 ### What you should have found
