@@ -23,36 +23,28 @@ only supports **RC4** makes it worse: its ticket comes back with the weak
 
 ---
 
-## Prerequisite — an RC4 account for the downgrade tell
+## The roastable accounts in this domain
 
-Kerberoasting only has something to show if accounts actually **have SPNs**. The
-lab deployment already seeds some (e.g. `svc_sql` → `MSSQLSvc/sql01…`, `svc_web`
-→ `HTTP/web01…`; `svc_backup` has no SPN, so it isn't roastable). Those are
-AES-capable, so they roast as `0x12` (AES256) — which is why the `0x17` query
-came back empty. That's fine for the **volume** signal, but to also get the
-**RC4 downgrade** tell you need one RC4-only account. On the DC, add a legacy
-account (keep it separate so your real ones stay AES):
+Kerberoasting only works against accounts that **have an SPN**. In `lab.local`
+those are:
 
-```powershell
-New-ADUser -Name "svc_legacy" -SamAccountName "svc_legacy" `
-  -UserPrincipalName "svc_legacy@lab.local" `
-  -AccountPassword (ConvertTo-SecureString "Summer2026!Svc" -AsPlainText -Force) `
-  -Enabled $true -Description "Legacy app service account (lab)"
-setspn -S MSSQLSvc/legacy01.lab.local:1433 lab\svc_legacy
-Set-ADUser svc_legacy -Replace @{ "msDS-SupportedEncryptionTypes" = 4 }   # 4 = RC4-HMAC only
-```
+| Account      | SPN                                  | Encryption              |
+|--------------|--------------------------------------|-------------------------|
+| `svc_sql`    | `MSSQLSvc/sql01…`                    | AES (roasts as `0x12`)  |
+| `svc_web`    | `HTTP/web01…`                        | AES (roasts as `0x12`)  |
+| `svc_legacy` | `MSSQLSvc/legacy01.lab.local:1433`   | **RC4 only** (`0x17`)   |
 
-> `msDS-SupportedEncryptionTypes = 4` forces the KDC to issue that account's
-> service tickets with RC4, because RC4 is the only key it has. Your existing
-> accounts keep issuing `0x12` (AES256) — that contrast is the lesson. (If you'd
-> rather not add an account, flip an existing one instead:
-> `Set-ADUser svc_sql -Replace @{ "msDS-SupportedEncryptionTypes" = 4 }`.)
+`svc_backup` has no SPN, so it isn't roastable. `svc_legacy` is a legacy
+service account restricted to RC4 (`msDS-SupportedEncryptionTypes = 4`), so the
+KDC issues its tickets with the weak cipher — exactly the kind of old
+misconfiguration attackers hope to find. You can list the SPN accounts yourself
+with `Get-ADUser -Filter 'ServicePrincipalName -like "*"' -Properties
+ServicePrincipalName`.
 
-> **Volume at lab scale.** With only two or three SPN accounts, the "burst" is
-> small — one user requesting 2–3 service tickets in seconds. That's still
-> anomalous (a normal user requests a ticket only for a service they actually
-> use), but if you want a punchier signal, add a few more SPN accounts to your
-> deployment script so the fan-out is more obvious.
+> **Volume at lab scale.** With only three SPN accounts, the "burst" is small —
+> one user requesting a few service tickets within seconds. That's still
+> anomalous: a normal user only requests a ticket for a service they actually
+> use. In a real domain with dozens of SPNs the fan-out is far more obvious.
 
 ---
 
@@ -110,9 +102,8 @@ index=* source="WinEventLog:Security" sourcetype=WinEventLog EventCode=4769
 index=* source="WinEventLog:Security" sourcetype=WinEventLog EventCode=4769 Ticket_Encryption_Type="0x17"
 | table _time, Account_Name, Service_Name, Client_Address, Ticket_Encryption_Type
 ```
-> If this is empty, your service accounts are all AES-capable (`0x12`). That's
-> expected on a modern domain — create the RC4-only `svc_legacy` above to make
-> the downgrade tell appear, or detect purely on volume with the first search.
+> In a domain where every service account supports AES this is empty — all
+> tickets are `0x12`. Then you detect purely on volume with the first search.
 
 ### What you should have found
 
@@ -131,10 +122,4 @@ Now that the exercise is over, compare these against your own notes. You should 
 
 ## Cleanup / reset
 
-Logs only. Your deployment's service accounts stay. This scenario only added
-`svc_legacy` — leave it for re-runs, or remove it:
-```powershell
-Remove-ADUser svc_legacy -Confirm:$false
-```
-(If you flipped an existing account to RC4 instead, revert it, e.g.
-`Set-ADUser svc_sql -Clear "msDS-SupportedEncryptionTypes"`.)
+Logs only — nothing to undo.
