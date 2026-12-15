@@ -45,10 +45,10 @@ vragen te beantwoorden:
 <details>
 <summary>Duwtje 1</summary>
 
-Begin op de client: is er een netwerkverbinding naar buiten, naar de server?
-Flip daarna naar de server: komt er een **netwerk-aanmelding** binnen vanaf het
-adres van de client, en wordt er een proces gestart door een service voor
-uitvoering op afstand?
+Begin op de client: heeft iets daar **expliciet** de inloggegevens van een
+account gebruikt om de server te bereiken? Flip daarna naar de server: is er een
+**netwerk-aanmelding** en een **binnenkomende verbinding** vanaf het adres van de
+client, en activiteit van de service die PowerShell-sessies op afstand uitvoert?
 </details>
 
 <details>

@@ -45,9 +45,10 @@ answer:
 <details>
 <summary>Nudge 1</summary>
 
-Start on the client: is there a network connection out to the server? Then flip
-to the server: is there a **network logon** arriving from the client's address,
-and a process being spawned by a remote-execution service?
+Start on the client: did something on it use an account's credentials
+**explicitly** to reach the server? Then flip to the server: is there a
+**network logon** and an **incoming connection** from the client's address, and
+activity from the service that runs remote PowerShell sessions?
 </details>
 
 <details>

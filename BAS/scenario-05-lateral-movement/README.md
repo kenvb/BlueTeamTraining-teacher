@@ -88,15 +88,28 @@ signal is the **Defender detection on the DC**, which names both the technique
 and the exact command.
 
 **On the client (the origin):**
-- Sysmon **Event 1**: `powershell.exe` running the `Invoke-Command`.
-- Sysmon **Event 3**: outbound connection to the DC on **5985** (WinRM HTTP) or
-  **5986** (HTTPS) — the remoting channel.
+- Security **4648** (*a logon was attempted using explicit credentials*):
+  `powershell.exe` on the workstation passed `labadmin`'s credentials to
+  **DC01**, a few times within seconds — the same moments the DC shows the
+  incoming session. This is the client-side "how": a Domain Admin credential
+  used on an ordinary workstation and aimed at the DC.
+- Sysmon **Event 1** for `powershell.exe` — but its command line is just
+  `powershell.exe`; commands typed *inside* PowerShell (like `Invoke-Command`)
+  don't appear in process command lines. Only PowerShell script-block logging
+  (**4104**, if enabled) records them.
 
 **On the DC — Security log (the pivot):**
-- **4624** logon, **Logon Type 3** (network), the admin account you used, with
-  `Source_Network_Address` = the client's IP — the pivot, and the breadcrumb
-  back to the source host. Often **4672** (special privileges assigned)
-  alongside it, because the account is a Domain Admin.
+- **4624** logon, **Logon Type 3** (network), account **`labadmin`**, with
+  `Source_Network_Address` = the workstation's IP — the pivot, and the
+  breadcrumb back to the source host. Often **4672** (special privileges
+  assigned) alongside it, because `labadmin` is a Domain Admin.
+
+**On the DC — Sysmon Event 3 (the incoming WinRM connection):**
+- An **inbound** connection on port **5985** (WinRM over HTTP): `Initiated =
+  false`, `Image = System`, `SourceIp` = the workstation, `DestinationIp` = the
+  DC. The sysmon-modular config tags it
+  `RuleName: technique_id=T1021,technique_name=Remote Services`. Same story as
+  the 4624, seen from the network side.
 
 **On the DC — Defender (the headline credential-access signal):**
 This is what actually fires in a Defender-protected lab, and it's gold:
@@ -112,22 +125,19 @@ That single pair of events tells the whole story: *someone tried to dump LSASS
 on the DC with comsvcs, and it was caught.* A student who finds this has found
 the attack.
 
-**On the DC — Sysmon (corroborating, but don't rely on the LSASS events):**
-- **Event 8** (CreateRemoteThread) with `SourceImage = …\wsmprovhost.exe`,
-  which this lab's sysmon-modular config tags
-  `RuleName: technique_id=T1055,technique_name=Process Injection` — a remote
-  thread spun up through the WinRM host, in the same second as the dump attempt.
-  A nice corroboration that the activity came in over remoting.
-- **Event 1** (`wsmprovhost.exe` as **parent**): in principle `whoami.exe`,
-  `hostname.exe` and `rundll32.exe` appear here. **In this lab they're sparse or
-  absent** — the sysmon-modular config filters benign LotL children, and
-  Defender killed the `rundll32` dump mid-flight. Treat a *present* `wsmprovhost`
-  child as a strong tell, but don't expect the full set.
+**On the DC — Sysmon (the remote session at work):**
+- **Event 8** (CreateRemoteThread) with `SourceImage = …\wsmprovhost.exe`
+  (the WinRM host process), `SourceUser = LAB\labadmin`, several times during
+  the session. The sysmon-modular config tags it
+  `RuleName: technique_id=T1055,technique_name=Process Injection`. It shows
+  that `labadmin` was running commands on the DC through a remote session.
+- **Event 1** with `wsmprovhost.exe` as **parent** (the commands run in the
+  session, such as `whoami.exe` or `rundll32.exe`) appears or not depending on
+  the Sysmon configuration; don't count on it.
 - **Event 10** (handle to `lsass.exe`) and **Event 11** (`lsass.dmp` on disk):
-  the classic LSASS-dump signatures — **but in this lab they did not fire**,
-  because Defender intercepted and removed the dump by signature before a usable
-  handle or file persisted. Know them (they're the textbook indicators), but the
-  Defender 1116/1117 pair is the reliable detection here.
+  the classic LSASS-dump signatures — **in this lab they don't fire**, because
+  Defender stopped and removed the dump first. Know them (they're the textbook
+  indicators), but the Defender 1116/1117 pair is the detection here.
 
 **On the DC — PowerShell/WinRM logs (if enabled):**
 - `Microsoft-Windows-PowerShell/Operational` **4104** script-block logging
@@ -172,12 +182,27 @@ index=* source="WinEventLog:Microsoft-Windows-Windows Defender/Operational" sour
 (`signature=HackTool:Win32/DumpLsass.H`; the `Path` field holds the full
 `rundll32 … comsvcs.dll MiniDump … lsass.dmp` command line.)
 
-WinRM host activity on the DC — remote thread injection + any spawned children:
+The workstation handing admin credentials to the DC (client side). Filter to
+4648s logged *outside* the DC and aimed *at* it — the DC itself logs plenty of
+4648s of its own:
+```spl
+index=* source="WinEventLog:Security" sourcetype=WinEventLog EventCode=4648
+  NOT ComputerName="dc01*" Target_Server_Name="dc01*"
+| table _time, ComputerName, Account_Name, Target_Server_Name, Process_Name
+```
+
+The incoming WinRM connection on the DC:
+```spl
+index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=3
+  Computer="dc01*" DestinationPort IN (5985,5986)
+| table _time, Computer, Image, Initiated, SourceIp, DestinationIp, DestinationPort, RuleName
+```
+
+WinRM host activity on the DC — remote threads + any spawned processes:
 ```spl
 index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"
   Computer="dc01*" (EventCode=8 OR (EventCode=1 ParentImage="*\\wsmprovhost.exe"))
-  wsmprovhost
-| table _time, Computer, EventCode, SourceImage, Image, ParentImage, RuleName, CommandLine
+| table _time, Computer, EventCode, SourceImage, SourceUser, ParentImage, Image, RuleName, CommandLine
 ```
 
 The textbook LSASS signatures — **expected to be empty in this lab** (Defender
@@ -192,9 +217,16 @@ index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"
 
 Now that the exercise is over, compare these against your own notes. You should have identified:
 
-- Activity that **lands on the DC from another host** — the pivot, traced via
-  the source address on the **network logon (type 3)** with an admin account,
-  arriving over **WinRM**.
+- Activity that **starts on the workstation and lands on the DC**: PowerShell on
+  the workstation used `labadmin`'s credentials explicitly against DC01 (4648),
+  and the DC shows
+  the matching **network logon (type 3)** and an incoming **WinRM** connection
+  (port 5985) from the workstation's IP.
+- That remote code ran through **PowerShell Remoting / WinRM** (`wsmprovhost.exe`
+  on the DC) as **`labadmin`**, a Domain Admin — and that this account has no
+  business being used from an ordinary user workstation. Admin accounts belong
+  on dedicated admin machines; a Domain Admin credential on a user's PC means it
+  was stolen or misused.
 - A **blocked attempt to dump LSASS** on the DC: Defender's
   `HackTool:Win32/DumpLsass.H` detection (events 1116/1117), with the full
   `comsvcs.dll MiniDump` command line recorded — and the understanding that the
@@ -202,6 +234,12 @@ Now that the exercise is over, compare these against your own notes. You should 
   failing to happen.
 - Why a DC is the worst possible place for this: it holds every credential, so
   an LSASS dump there is an attempt on the whole domain.
+- A sensible response: isolate the workstation; reset `labadmin`'s password and
+  review what else it touched; find out how the attacker got that credential
+  (the earlier scenarios are good suspects); and limit who can use WinRM to reach
+  the DC, so only admin machines can. Because the dump was blocked, there's no
+  evidence the domain's credentials were stolen — but the attacker already holds
+  a Domain Admin account, so treat it as serious.
 
 ---
 
