@@ -4,7 +4,7 @@
 **ATT&CK:** a full chain — Discovery (T1033/T1016/T1082/T1069/T1087.002/T1201/
 T1018/T1135), Defense Evasion (T1562.001, T1564.002, T1055.002), Credential
 Access (T1003.001), Lateral Movement (T1047), Persistence (T1136.001, T1053.005)
-**Run from:** an operator console → **`win10-2`**, pivoting to the **DC** ·
+**Run from:** **`win10-2`** (locally), pivoting to the **DC** ·
 **Admin:** **required** · **Difficulty:** ★★★★★
 
 ---
@@ -36,8 +36,8 @@ techniques they've already met into one timeline and tell the story end to end.
 
 ## Prerequisites
 
-- `labadmin` (the playbook's `username`) must be **local admin on `win10-2`**
-  and have **admin on the DC** (for the WMI pivot). Adjust in `playbook.json`.
+- Run it **logged on to `win10-2` as `labadmin`** (or any account that is
+  **local admin on `win10-2`** and has **admin on the DC** for the WMI pivot).
 - **Sysmon on `win10-2`** (and the DC) — most of this chain is process /
   registry / image telemetry; without Sysmon on `win10-2` you lose the bulk of
   it.
@@ -49,19 +49,21 @@ techniques they've already met into one timeline and tell the story end to end.
 
 ## How to run it
 
-Remote playbook (`"type": "remote"`, `remote_host: "win10-2"`), five blocks that
-run in order: Discovery → Defense Evasion → Credential Access → Lateral Movement
-→ Persistence.
+Local playbook (`"type": "local"`), five blocks that run in order on `win10-2`:
+Discovery → Defense Evasion → Credential Access → Lateral Movement →
+Persistence. This matches the structure of the upstream Conti playbooks, which
+are all `type: local`.
 
-1. Put `PurpleSharp_x64.exe` and `playbook.json` on the **operator console**
-   (not `win10-2`). Adjust `remote_host` / `domain` / `username` to your lab.
+1. On **`win10-2`**, logged on as `labadmin`, put `PurpleSharp_x64.exe` and
+   `playbook.json` in `C:\Lab`.
 2. **Elevated** PowerShell:
    ```powershell
    cd C:\Lab
    .\PurpleSharp_x64.exe /pb playbook.json /v
    ```
-   It prompts for the password. `/v` prints the remote log. **Note the overall
-   start/end window** — this is the timeframe students reconstruct.
+   `/v` prints each task as it runs — **watch it for steps that fail** (a blocked
+   API, the missing `2.dll` payload). **Note the overall start/end window** —
+   this is the timeframe students reconstruct.
 
 > **Expect some steps to fail or be blocked** (LSASS access, injection, AV
 > tamper all depend on Defender/Credential Guard state on Server 2025 / Win 11).
@@ -79,9 +81,9 @@ run in order: Discovery → Defense Evasion → Credential Access → Lateral Mo
 
 ## Answer key — the chain, phase by phase
 
-All host-side events are on **`win10-2`** unless noted. The simulator is the
-disguised `Installer.exe` / `xy.exe` again — not the thing to investigate; the
-story is in the behaviour.
+All host-side events are on **`win10-2`** unless noted. Run locally, the
+simulator is just `PurpleSharp_x64.exe` executing the techniques — not the thing
+to investigate; the story is in the behaviour it produces.
 
 **1 · Discovery** — Sysmon **Event 1** burst: `whoami`, `ipconfig`,
 `systeminfo`, `net` (incl. `net config workstation`, `net group "Domain Admins"`),

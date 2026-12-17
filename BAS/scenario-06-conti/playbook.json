@@ -1,14 +1,9 @@
 {
-    "type": "remote",
-    "domain": "lab.local",
-    "username": "labadmin",
+    "type": "local",
     "sleep": 0,
     "playbooks": [
         {
             "name": "Conti emulation (lab) - Discovery",
-            "remote_host": "win10-2",
-            "scout_full_path": "C:\\Windows\\Temp\\Installer.exe",
-            "simulator_relative_path": "AppData\\Local\\Temp\\xy.exe",
             "enabled": true,
             "playbook_sleep": 3,
             "tasks": [
@@ -28,9 +23,6 @@
         },
         {
             "name": "Conti emulation (lab) - Defense Evasion",
-            "remote_host": "win10-2",
-            "scout_full_path": "C:\\Windows\\Temp\\Installer.exe",
-            "simulator_relative_path": "AppData\\Local\\Temp\\xy.exe",
             "enabled": true,
             "playbook_sleep": 3,
             "tasks": [
@@ -41,9 +33,6 @@
         },
         {
             "name": "Conti emulation (lab) - Credential Access",
-            "remote_host": "win10-2",
-            "scout_full_path": "C:\\Windows\\Temp\\Installer.exe",
-            "simulator_relative_path": "AppData\\Local\\Temp\\xy.exe",
             "enabled": true,
             "playbook_sleep": 3,
             "tasks": [
@@ -52,9 +41,6 @@
         },
         {
             "name": "Conti emulation (lab) - Lateral Movement",
-            "remote_host": "win10-2",
-            "scout_full_path": "C:\\Windows\\Temp\\Installer.exe",
-            "simulator_relative_path": "AppData\\Local\\Temp\\xy.exe",
             "enabled": true,
             "playbook_sleep": 3,
             "tasks": [
@@ -63,9 +49,6 @@
         },
         {
             "name": "Conti emulation (lab) - Persistence",
-            "remote_host": "win10-2",
-            "scout_full_path": "C:\\Windows\\Temp\\Installer.exe",
-            "simulator_relative_path": "AppData\\Local\\Temp\\xy.exe",
             "enabled": true,
             "playbook_sleep": 3,
             "tasks": [
