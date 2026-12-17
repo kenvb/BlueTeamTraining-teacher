@@ -86,6 +86,7 @@ as with the other scenarios, that's deliberately not the thing to investigate.
 ### Splunk starter searches (confirm fields against one real event first)
 
 **Primary — one account pulling many service tickets** (works on any encryption):
+
 ```spl
 index=* source="WinEventLog:Security" sourcetype=WinEventLog EventCode=4769
 | stats count dc(Service_Name) as distinct_spns values(Service_Name) as spns
@@ -93,15 +94,18 @@ index=* source="WinEventLog:Security" sourcetype=WinEventLog EventCode=4769
 | where distinct_spns > 1
 | sort - distinct_spns
 ```
+
 > Threshold `> 1` suits a small lab (one user asking for tickets to several
 > services at once). Raise it in a busier environment. The point is the
 > **fan-out from a single requester**, not the absolute count.
 
 **The weak target — RC4 (`0x17`) tickets**, the easy-crack standout:
+
 ```spl
 index=* source="WinEventLog:Security" sourcetype=WinEventLog EventCode=4769 Ticket_Encryption_Type="0x17"
 | table _time, Account_Name, Service_Name, Client_Address, Ticket_Encryption_Type
 ```
+
 > In a domain where every service account supports AES this is empty — all
 > tickets are `0x12`. Then you detect purely on volume with the first search.
 

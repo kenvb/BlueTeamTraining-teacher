@@ -151,6 +151,7 @@ stream of Type 3 logons (every machine account, replication, normal traffic), so
 the raw search is pure noise. **Drop the machine accounts** (`...$`) and the
 attacker's single admin pivot stands out as a low-count entry from the client's
 IP:
+
 ```spl
 index=* source="WinEventLog:Security" sourcetype=WinEventLog EventCode=4624 Logon_Type=3
   ComputerName="dc01*" NOT Account_Name="*$" NOT Account_Name="ANONYMOUS LOGON"
@@ -164,27 +165,32 @@ logon search to the minute around that alert and the source IP falls right out.
 This is the real investigative skill in this scenario: *a credential-dump alert
 hands you a host and a time; pivot to the logons at that moment to learn where
 the attacker came from.*
+
 ```spl
 index=* source="WinEventLog:Security" sourcetype=WinEventLog EventCode=4624 Logon_Type=3
   ComputerName="dc01*" NOT Account_Name="*$"
   earliest=-2m@m latest=+2m@m
 | table _time, Account_Name, Source_Network_Address, Workstation_Name
 ```
+
 (Set the time picker to a few minutes around the Defender detection, or use the
 `earliest`/`latest` anchored to that event's time.)
 
 **The headline — Defender caught the LSASS dump on the DC:**
+
 ```spl
 index=* source="WinEventLog:Microsoft-Windows-Windows Defender/Operational" sourcetype=WinEventLog
   ComputerName="dc01*" EventCode IN (1116,1117)
 | table _time, ComputerName, EventCode, signature, Severity, Category, Action, Path
 ```
+
 (`signature=HackTool:Win32/DumpLsass.H`; the `Path` field holds the full
 `rundll32 … comsvcs.dll MiniDump … lsass.dmp` command line.)
 
 The workstation handing admin credentials to the DC (client side). Filter to
 4648s logged *outside* the DC and aimed *at* it — the DC itself logs plenty of
 4648s of its own:
+
 ```spl
 index=* source="WinEventLog:Security" sourcetype=WinEventLog EventCode=4648
   NOT ComputerName="dc01*" Target_Server_Name="dc01*"
@@ -192,6 +198,7 @@ index=* source="WinEventLog:Security" sourcetype=WinEventLog EventCode=4648
 ```
 
 The incoming WinRM connection on the DC:
+
 ```spl
 index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=3
   Computer="dc01*" DestinationPort IN (5985,5986)
@@ -199,6 +206,7 @@ index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=3
 ```
 
 WinRM host activity on the DC — remote threads + any spawned processes:
+
 ```spl
 index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"
   Computer="dc01*" (EventCode=8 OR (EventCode=1 ParentImage="*\\wsmprovhost.exe"))
@@ -207,6 +215,7 @@ index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"
 
 The textbook LSASS signatures — **expected to be empty in this lab** (Defender
 removed the dump); run them so students see the *absence* and understand why:
+
 ```spl
 index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"
   Computer="dc01*" ((EventCode=10 TargetImage="*\\lsass.exe") OR (EventCode=11 TargetFilename="*\\lsass.dmp"))
@@ -246,12 +255,16 @@ Now that the exercise is over, compare these against your own notes. You should 
 ## Cleanup / reset
 
 On the DC (elevated):
+
 ```powershell
 Remove-Item C:\Windows\Temp\lsass.dmp -ErrorAction SilentlyContinue
 ```
+
 If you promoted a lab user to Domain Admins for the story, remove it:
+
 ```powershell
 Remove-ADGroupMember -Identity "Domain Admins" -Members <user> -Confirm:$false
 ```
+
 No real credentials leave the lab — the dump stays on the DC and is deleted
 above; the exercise is about the telemetry it generates, not the dump's contents.

@@ -90,6 +90,7 @@ required or intended.
 ### Splunk starter searches (confirm fields against one real event first)
 
 **Kerberos fan-out on the DC** — one source, many target accounts:
+
 ```spl
 index=* source="WinEventLog:Security" sourcetype=WinEventLog EventCode=4771 Failure_Code=0x18
 | stats count dc(Account_Name) as distinct_targets values(Account_Name) as targets
@@ -98,6 +99,7 @@ index=* source="WinEventLog:Security" sourcetype=WinEventLog EventCode=4771 Fail
 ```
 
 **NTLM fan-out on the DC** (same idea, 4776):
+
 ```spl
 index=* source="WinEventLog:Security" sourcetype=WinEventLog EventCode=4776 Error_Code=0xC000006A
 | stats count dc(Logon_Account) as distinct_targets values(Logon_Account) as targets
@@ -106,6 +108,7 @@ index=* source="WinEventLog:Security" sourcetype=WinEventLog EventCode=4776 Erro
 ```
 
 **The successes** — the three accounts that were actually compromised:
+
 ```spl
 index=* source="WinEventLog:Security" sourcetype=WinEventLog
   ((EventCode=4768 Account_Name IN ("hdeclercq","ylemmens","gverstraeten"))

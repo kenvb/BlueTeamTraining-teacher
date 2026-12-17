@@ -116,6 +116,7 @@ pattern as scenario 1, as the opening move.
 ### Splunk starter searches (confirm fields against one real event first)
 
 **Reconstruct the timeline** — everything from `win10-2` and the DC in order:
+
 ```spl
 index=* (source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"
          OR (source="WinEventLog:Security" sourcetype=WinEventLog))
@@ -125,12 +126,14 @@ index=* (source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"
 ```
 
 **New backdoor admin + its group add:**
+
 ```spl
 index=* source="WinEventLog:Security" sourcetype=WinEventLog (EventCode=4720 OR EventCode=4732)
 | table _time, ComputerName, Account_Name, TargetUserName, Group_Name
 ```
 
 **Hidden account (registry):**
+
 ```spl
 index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=13
   TargetObject="*\\Winlogon\\SpecialAccounts\\UserList*"
@@ -162,6 +165,7 @@ Now that the exercise is over, compare these against your own notes. You should 
 ## Cleanup / reset — VERIFY AFTER EACH RUN
 
 On `win10-2` (elevated):
+
 ```powershell
 Remove-LocalUser OldAdmin -ErrorAction SilentlyContinue
 Unregister-ScheduledTask -TaskName Update -Confirm:$false -ErrorAction SilentlyContinue
@@ -171,5 +175,6 @@ Remove-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon
 Set-MpPreference -DisableRealtimeMonitoring $false
 Get-ChildItem C:\Windows\Temp\Installer.exe -ErrorAction SilentlyContinue   # helper should be gone
 ```
+
 The explorer injection clears on the next **reboot** of `win10-2`. No real
 credentials leave the lab — T1003.001 only generates the LSASS-access telemetry.

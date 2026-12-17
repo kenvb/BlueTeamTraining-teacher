@@ -69,24 +69,28 @@ parent / origin, under an **elevated** token.
 ### Splunk starter searches (adjust to your env)
 
 New account creation:
+
 ```spl
 index=* source="WinEventLog:Security" sourcetype=WinEventLog EventCode=4720
 | table _time, ComputerName, Account_Name, Account_Name
 ```
 
 New service install:
+
 ```spl
 index=* (source="WinEventLog:System" OR source="WinEventLog:Security") sourcetype=WinEventLog (EventCode=7045 OR EventCode=4697)
 | table _time, ComputerName, Service_Name, Service_File_Name, Service_Start_Type
 ```
 
 New scheduled task:
+
 ```spl
 index=* source="WinEventLog:Security" sourcetype=WinEventLog EventCode=4698
 | table _time, ComputerName, TaskName, Account_Name
 ```
 
 Run-key persistence via Sysmon:
+
 ```spl
 index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=13
   TargetObject="*\\CurrentVersion\\Run*"
@@ -94,6 +98,7 @@ index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
 ```
 
 Tie it together — multiple persistence events on one host in one window:
+
 ```spl
 index=* ((sourcetype=WinEventLog (EventCode=4720 OR EventCode=7045 OR EventCode=4698))
   OR (source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=13 TargetObject="*\\CurrentVersion\\Run*"))
@@ -125,6 +130,7 @@ Get-ItemProperty "HKLM:\Software\Microsoft\Windows\CurrentVersion\Run"  # check 
 ```
 
 Manual removal if anything survived (e.g. you ran with `/nocleanup`):
+
 ```powershell
 Remove-LocalUser svc_helpdesk
 sc.exe delete WindowsUpdateHelper

@@ -65,20 +65,36 @@ enabled object-access auditing — the Sysmon process story is the primary signa
 ### Splunk starter searches (adjust to your env)
 
 Burst of discovery binaries from one host/user:
+
 ```spl
 index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
   (Image="*\\whoami.exe" OR Image="*\\net.exe" OR Image="*\\net1.exe"
    OR Image="*\\nltest.exe" OR Image="*\\systeminfo.exe" OR Image="*\\ipconfig.exe"
    OR Image="*\\hostname.exe" OR Image="*\\arp.exe" OR Image="*\\route.exe")
-| stats count values(CommandLNetwork side: which process connected to which hosts and ports. Rank the
+| stats count values(CommandLine) as commands min(_time) as first max(_time) as last
+    by Computer, User, ParentImage
+| sort - count
+```
+
+Sensitive group enumeration specifically:
+
+```spl
+index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
+  CommandLine="*Domain Admins*" OR CommandLine="*Enterprise Admins*"
+| table _time, Computer, User, ParentImage, CommandLine
+```
+
+Network side: which process connected to which hosts and ports. Rank the
 processes instead of filtering on a threshold — in this lab the scanner's
 numbers are small (see above), so a cut-off like `where ports > 3` hides it:
+
 ```spl
 index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=3
 | stats count as connections dc(DestinationIp) as hosts dc(DestinationPort) as ports
     by Computer, User, Image
 | sort - ports, - hosts
 ```
+
 This is a pure counter (Statistics tab, one row per process). Look for an
 unusual `Image` near the top — one that connects to several ports or hosts
 around the same time as the discovery commands. On a busy real network you
@@ -87,6 +103,7 @@ scan of many hosts produces big numbers.
 
 Per-target view — the same data, one row per process and destination host, with
 the ports it touched:
+
 ```spl
 index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=3
 | stats dc(DestinationPort) as ports values(DestinationPort) as port_list by Computer, Image, DestinationIp
@@ -96,21 +113,13 @@ index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=3
 **Drill down** — once a process stands out, list every distinct connection with
 how often it happened (add `Image="*\\<name>.exe"` with the real name to focus
 on it):
-```spl
-index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=3
-| stats count by Computer, User, Image, DestinationIp, DestinationPort
-| sort - count
-```
-Note the field is **`Computer`** on Sysmon events, not `ComputerName` — use the
-wrong one in a `stats … by` and the search silently returns nothing.
 
-.exe"` with the real name to focus
-on it):
 ```spl
 index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=3
 | stats count by Computer, User, Image, DestinationIp, DestinationPort
 | sort - count
 ```
+
 Note the field is **`Computer`** on Sysmon events, not `ComputerName` — use the
 wrong one in a `stats … by` and the search silently returns nothing.
 
