@@ -50,7 +50,14 @@ investigation from the client to the DC by following the remote session.
 
 ## How to run it
 
-From the client (the "foothold"), in PowerShell, as the compromised admin:
+From the client (the "foothold"), in PowerShell, as the compromised admin, run
+[`Invoke-LateralMovement.ps1`](Invoke-LateralMovement.ps1) (in this folder):
+
+```powershell
+.\Invoke-LateralMovement.ps1          # prompts for lab\labadmin's password
+```
+
+It does two things — the pivot, then the LSASS dump attempt:
 
 ```powershell
 $cred = Get-Credential lab\labadmin         # prompts for the password
@@ -75,8 +82,8 @@ do. The reliable credential-access signal in this lab is therefore the
 dump" variant for teaching, you'd have to weaken Defender on the DC — not
 recommended; the blocked case is the realistic and more useful one.)
 
-> If `Test-WSMan DC01` fails, enable remoting on the DC with `Enable-PSRemoting
-> -Force` (elevated) and retry.
+> If `Test-WSMan DC01` fails, enable remoting on the DC with
+> `Enable-PSRemoting -Force` (elevated) and retry.
 
 ---
 
