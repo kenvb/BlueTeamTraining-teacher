@@ -126,33 +126,162 @@ pattern as scenario 1, as the opening move.
 
 ### Splunk starter searches (confirm fields against one real event first)
 
-**Reconstruct the timeline** — everything from `win10-2` and the DC in order:
+This scenario hasn't been fully verified against live events yet, so **run it
+once and confirm field names** — the per-phase searches below reuse the verified
+queries from scenarios 1, 4 and 5. Remember: Sysmon events use **`Computer`**,
+Security/Defender events use **`ComputerName`**, and a search mixing both uses
+**`host`**. Hostnames (`win10-2`, `dc01`) are examples — adjust to your lab.
+
+**Start here — reconstruct the whole timeline** (everything from `win10-2` and
+the DC, in order; this is the query the whole exercise hangs on):
 
 ```spl
 index=* (source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"
-         OR (source="WinEventLog:Security" sourcetype=WinEventLog))
+         OR (source="WinEventLog:Security" sourcetype=WinEventLog)
+         OR (source="WinEventLog:Microsoft-Windows-Windows Defender/Operational" sourcetype=WinEventLog))
   (host="win10-2*" OR host="dc01*")
 | sort _time
 | table _time, host, source, EventCode, Image, CommandLine, Account_Name
 ```
 
-**New backdoor admin + its group add:**
+---
+
+**Phase 1 · Discovery** — the same hands-on-keyboard burst as scenario 1, scoped
+to `win10-2`:
 
 ```spl
-index=* source="WinEventLog:Security" sourcetype=WinEventLog (EventCode=4720 OR EventCode=4732)
-| table _time, ComputerName, Account_Name, TargetUserName, Group_Name
+index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
+  Computer="win10-2*"
+  (Image="*\\whoami.exe" OR Image="*\\net.exe" OR Image="*\\net1.exe"
+   OR Image="*\\nltest.exe" OR Image="*\\systeminfo.exe" OR Image="*\\ipconfig.exe"
+   OR Image="*\\hostname.exe" OR Image="*\\arp.exe" OR Image="*\\whoami.exe")
+| stats count values(CommandLine) as commands min(_time) as first max(_time) as last
+    by Computer, User, ParentImage
+| sort - count
 ```
 
-**Hidden account (registry):**
+Sensitive-group enumeration specifically (the attacker's interest in admins/DCs):
+
+```spl
+index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
+  Computer="win10-2*"
+  (CommandLine="*Domain Admins*" OR CommandLine="*Enterprise Admins*" OR CommandLine="*dclist*")
+| table _time, Computer, User, ParentImage, CommandLine
+```
+
+---
+
+**Phase 2 · Defense evasion** — three distinct tells.
+
+AV tamper (Defender's own log; confirm the EventCodes your lab emits — 5001 =
+real-time protection disabled, 5007 = setting changed):
+
+```spl
+index=* source="WinEventLog:Microsoft-Windows-Windows Defender/Operational" sourcetype=WinEventLog
+  ComputerName="win10-2*" (EventCode=5001 OR EventCode=5007 OR EventCode=5004 OR EventCode=5010 OR EventCode=5012)
+| table _time, ComputerName, EventCode, Message
+```
+
+Hidden backdoor account — registry write under `SpecialAccounts\UserList`
+(value `OldAdmin = 0` hides it from the logon screen):
 
 ```spl
 index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=13
-  TargetObject="*\\Winlogon\\SpecialAccounts\\UserList*"
-| table _time, Computer, TargetObject, Details
+  Computer="win10-2*" TargetObject="*\\Winlogon\\SpecialAccounts\\UserList*"
+| table _time, Computer, Image, TargetObject, Details
 ```
 
-**LSASS access + the pivot to the DC** (reuse scenario-05 searches for Event 10
-on the DC and the 4624 Type 3 logon).
+Injection into `explorer.exe` — Sysmon CreateRemoteThread (Event 8) or process
+access (Event 10) targeting explorer; your sysmon-modular config tags injection
+with `RuleName` = `technique_id=T1055`:
+
+```spl
+index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"
+  Computer="win10-2*" (EventCode=8 OR EventCode=10) TargetImage="*\\explorer.exe"
+| table _time, Computer, EventCode, SourceImage, TargetImage, GrantedAccess, RuleName, SourceUser
+```
+
+---
+
+**Phase 3 · Credential access** — the LSASS dump (scenario 5 technique). The
+handle/dump may be absent if Defender blocks it; then the Defender detection is
+the signal:
+
+```spl
+index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"
+  Computer="win10-2*" ((EventCode=10 TargetImage="*\\lsass.exe") OR (EventCode=11 TargetFilename="*\\lsass.dmp"))
+| table _time, Computer, EventCode, SourceImage, GrantedAccess, TargetFilename
+```
+
+```spl
+index=* source="WinEventLog:Microsoft-Windows-Windows Defender/Operational" sourcetype=WinEventLog
+  ComputerName="win10-2*" EventCode IN (1116,1117)
+| table _time, ComputerName, EventCode, signature, Severity, Category, Action, Path
+```
+
+---
+
+**Phase 4 · Lateral movement to the DC** — the one phase whose evidence is on
+the **DC**. For the T1047 WMI path, look for the pivot logon + `WmiPrvSE`
+spawning the payload:
+
+```spl
+index=* source="WinEventLog:Security" sourcetype=WinEventLog EventCode=4624 Logon_Type=3
+  ComputerName="dc01*" NOT Account_Name="*$" NOT Account_Name="ANONYMOUS LOGON"
+| stats count min(_time) as first max(_time) as last by Account_Name, Source_Network_Address
+| sort + count
+```
+
+```spl
+index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
+  Computer="dc01*" ParentImage="*\\WmiPrvSE.exe"
+| table _time, Computer, ParentImage, Image, CommandLine, User
+```
+
+If you used the [`Invoke-DcPivot.ps1`](Invoke-DcPivot.ps1) fallback, the DC-side
+evidence is the scenario-5 set instead — the WinRM host spinning up remote
+threads, plus the Defender LSASS-dump detection:
+
+```spl
+index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"
+  Computer="dc01*" (EventCode=8 OR (EventCode=1 ParentImage="*\\wsmprovhost.exe"))
+| table _time, Computer, EventCode, SourceImage, SourceUser, ParentImage, Image, RuleName
+```
+
+```spl
+index=* source="WinEventLog:Microsoft-Windows-Windows Defender/Operational" sourcetype=WinEventLog
+  ComputerName="dc01*" EventCode IN (1116,1117)
+| table _time, ComputerName, EventCode, signature, Severity, Path
+```
+
+---
+
+**Phase 5 · Persistence** — the backdoor admin and the scheduled task left
+behind.
+
+New account `OldAdmin` created, then added to Administrators (4720 then 4732;
+on first run, confirm which field holds the new account vs. the group — the
+Windows TA often puts both subject and target in a multivalue `Account_Name`):
+
+```spl
+index=* source="WinEventLog:Security" sourcetype=WinEventLog (EventCode=4720 OR EventCode=4732)
+  ComputerName="win10-2*"
+| table _time, ComputerName, EventCode, Account_Name, Group_Name
+```
+
+Scheduled task `Update` created, its action running `rundll32` against a DLL:
+
+```spl
+index=* source="WinEventLog:Security" sourcetype=WinEventLog EventCode=4698
+  ComputerName="win10-2*"
+| table _time, ComputerName, TaskName, Account_Name
+```
+
+```spl
+index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
+  Computer="win10-2*" Image="*\\rundll32.exe" CommandLine="*.dll*"
+| table _time, Computer, ParentImage, Image, CommandLine, User
+```
 
 ### What you should have found
 
