@@ -69,6 +69,12 @@ run in order: Discovery → Defense Evasion → Credential Access → Lateral Mo
 > Defender/ASR block event. Run it once and see what your lab actually produces
 > before finalising the brief; don't promise students an event you didn't get.
 
+> **Lateral Movement fallback.** PurpleSharp's remote exec to the **DC** (the
+> T1047 block) can be unreliable. If that step doesn't land, run
+> [`Invoke-DcPivot.ps1`](Invoke-DcPivot.ps1) **on `win10-2`** to reproduce the
+> win10-2 → DC hop by hand over native WinRM (the scenario 5 technique). It
+> produces the DC-side telemetry below reliably.
+
 ---
 
 ## Answer key — the chain, phase by phase
@@ -105,6 +111,11 @@ pattern as scenario 1, as the opening move.
   **4624 Type 3** logon from `win10-2`'s address, and Sysmon **Event 1** with
   `ParentImage` = `WmiPrvSE.exe` launching the payload (`rundll32.exe …`). This
   is the pivot — the one phase whose evidence is on the DC, not `win10-2`.
+- If you used the [`Invoke-DcPivot.ps1`](Invoke-DcPivot.ps1) fallback instead,
+  the DC-side evidence is the **scenario 5** set: **4624 Type 3** from
+  `win10-2`, Sysmon **Event 8** from `wsmprovhost.exe`, and the **Defender
+  `HackTool:Win32/DumpLsass.H`** detection (events 1116/1117) when it reaches the
+  LSASS dump. See scenario 5's answer key for the full breakdown.
 
 **5 · Persistence**
 - **T1136.001** — **4720** (user created) for **`OldAdmin`**, then **4732**
