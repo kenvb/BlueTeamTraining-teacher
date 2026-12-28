@@ -8,16 +8,26 @@
 
 ---
 
-## Why this one is run by hand (no PurpleSharp)
+## Two ways to run this — PurpleSharp or native WinRM
 
-PurpleSharp's *remote* execution (its WMI scout-upload) proved unreliable in
-this lab, and lateral-movement telemetry doesn't depend on what produces it — a
-network logon and a remote-exec child process look the same whether a tool or a
-single built-in command created them. So this scenario is driven by **native
-Windows PowerShell Remoting (WinRM)**, run by the instructor. It's more reliable
-*and* more realistic: `Invoke-Command`, `rundll32` and `comsvcs.dll` are exactly
-the living-off-the-land tools real intruders use, so there's no simulator for
-students to find — detection is purely behavioural.
+There are two routes to the same DC-side telemetry, and this folder ships both:
+
+- **`playbook.json`** — the PurpleSharp route: a remote playbook
+  (`remote_host: dc01`) that does T1047 (WMI lateral movement) then T1003.001
+  (LSASS dump). PurpleSharp's *remote* execution to the DC (its WMI scout-upload)
+  was unreliable in this lab early on; if your rebuilt `PurpleSharpie` now
+  handles remote-to-DC, this is the tool-driven version.
+- **`Invoke-LateralMovement.ps1`** — the native route, and the reliable
+  fallback: **Windows PowerShell Remoting (WinRM)**, run by the instructor. It
+  doesn't depend on the simulator at all, and it's more realistic —
+  `Invoke-Command`, `rundll32` and `comsvcs.dll` are exactly the
+  living-off-the-land tools real intruders use.
+
+Either way the **detection is purely behavioural**: a network logon and a
+remote-exec child process look the same whether a tool or a built-in command
+produced them, so the answer key below applies to both. Use whichever runs
+cleanly in your lab; if the playbook's remote-to-DC step misbehaves, fall back to
+the script.
 
 ---
 
@@ -50,7 +60,13 @@ investigation from the client to the DC by following the remote session.
 
 ## How to run it
 
-From the client (the "foothold"), in PowerShell, as the compromised admin, run
+*PurpleSharp route:* copy `PurpleSharpie.exe` and
+[`playbook.json`](playbook.json) to the operator console and run
+`.\PurpleSharpie.exe /pb playbook.json /v` (it targets `dc01` remotely). If that
+remote-to-DC step misbehaves, use the native route below.
+
+*Native route (reliable fallback):* from the client (the "foothold"), in
+PowerShell, as the compromised admin, run
 [`Invoke-LateralMovement.ps1`](Invoke-LateralMovement.ps1) (in this folder):
 
 ```powershell

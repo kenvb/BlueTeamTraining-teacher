@@ -116,6 +116,33 @@ index=* source="WinEventLog:Security" sourcetype=WinEventLog
 | table _time, ComputerName, EventCode, Account_Name, Logon_Account, Source_Workstation
 ```
 
+**Client-side corroboration — the spray's outbound burst** (needs Sysmon on
+`win10-2`). The spray runs *on* `win10-2`, so its Sysmon **Event 3** shows one
+process firing a burst of connections at the DC's authentication ports (88
+Kerberos, 445/139 SMB-NTLM, 389 LDAP) — the same attack seen from the source
+side. The standout row is a single `Image` on `win10-2` talking to the DC's IP:
+
+```spl
+index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=3
+| stats dc(DestinationPort) as ports values(DestinationPort) as port_list by Computer, Image, DestinationIp
+| sort - ports
+```
+
+Because a spray is *volume*, a count-first variant makes it even more obvious —
+one process, one destination (the DC), a huge connection count:
+
+```spl
+index=* source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=3
+| stats count as connections dc(DestinationPort) as ports values(DestinationPort) as port_list by Computer, Image, DestinationIp
+| sort - connections
+```
+
+> This view *does* name the connecting helper, so treat it as after-the-fact
+> confirmation — the **intended** signal is still the DC auth-log behaviour
+> above (one source, many accounts, two protocols), which holds whatever the
+> tool is called. It also needs Sysmon forwarding from `win10-2`; if the client
+> has no Sysmon, you simply lean on the DC auth logs.
+
 ### What you should have found
 
 Now that the exercise is over, compare these against your own notes. You should have identified:
