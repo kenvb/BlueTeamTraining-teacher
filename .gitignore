@@ -6,3 +6,6 @@ PurpleSharp*.exe
 *_results.json
 0001.dat
 PurpleSharp_Navigator.json
+
+# ...but do track the recompiled build we ship in bin/ (still in test)
+!bin/PurpleSharpie.exe
